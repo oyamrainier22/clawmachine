@@ -1,0 +1,2636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SNACK CATCHER 3D // Tokyo Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: 'Inter', sans-serif;
+      background: #070612;
+      color: #f8fafc;
+    }
+
+    .font-cute { font-family: 'Fredoka', 'Inter', sans-serif; }
+    .font-jp { font-family: 'Noto Sans JP', sans-serif; }
+
+    /* Frosted Neo-Tokyo Glassmorphism */
+    .glass-bar {
+      background: rgba(13, 12, 28, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(244, 114, 182, 0.22);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .glass-card {
+      background: rgba(16, 14, 34, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Bottom Arcade Control Deck */
+    .control-deck {
+      background: linear-gradient(180deg, rgba(18, 15, 38, 0.92) 0%, rgba(9, 8, 22, 0.98) 100%);
+      border-top: 1px solid rgba(244, 114, 182, 0.28);
+      box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.7);
+      touch-action: none;
+    }
+
+    /* Tactile 4-Way Neon Arcade D-Pad */
+    .dpad-btn {
+      background: linear-gradient(180deg, #2b2250 0%, #171230 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      box-shadow: 0 4px 0 #090717, 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, border-color 0.12s ease;
+      touch-action: none;
+    }
+    .dpad-btn:active, .dpad-btn.active {
+      transform: translateY(3px);
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #0284c7 0%, #1d4ed8 100%);
+      box-shadow: 0 1px 0 #090717, 0 0 16px rgba(56, 189, 248, 0.65);
+    }
+
+    /* Glowing Magenta-Pink DROP Arcade Push-Button */
+    .drop-btn {
+      background: radial-gradient(circle at 35% 28%, #ff85c0 0%, #ec4899 55%, #be185d 100%);
+      border: 3px solid #fbcfe8;
+      box-shadow:
+        0 6px 0 #701a45,
+        0 12px 26px rgba(236, 72, 153, 0.55),
+        inset 0 3px 6px rgba(255, 255, 255, 0.7);
+      transition: transform 0.07s ease, box-shadow 0.07s ease;
+      touch-action: none;
+    }
+    .drop-btn:active, .drop-btn.pressed {
+      transform: translateY(5px);
+      box-shadow:
+        0 1px 0 #701a45,
+        0 4px 12px rgba(236, 72, 153, 0.45),
+        inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    }
+    .drop-btn.stop-mode {
+      background: radial-gradient(circle at 35% 28%, #fde047 0%, #f59e0b 55%, #b45309 100%);
+      border-color: #fef9c3;
+      box-shadow:
+        0 6px 0 #78350f,
+        0 12px 26px rgba(245, 158, 11, 0.6),
+        inset 0 3px 6px rgba(255, 255, 255, 0.75);
+    }
+
+    /* Camera View Pills */
+    .cam-pill {
+      background: rgba(15, 14, 32, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: all 0.15s ease;
+    }
+    .cam-pill.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(236, 72, 153, 0.35));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.4);
+    }
+
+    /* Digital Arcade LED Timer */
+    .led-timer {
+      font-variant-numeric: tabular-nums;
+      background: rgba(8, 7, 18, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      transition: color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .led-timer.warn {
+      border-color: rgba(251, 191, 36, 0.75);
+      color: #fde047;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.38);
+    }
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .led-timer.danger {
+      border-color: rgba(244, 63, 94, 0.9);
+      color: #fb7185;
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.65);
+      animation: timerPulse 0.45s ease-in-out infinite;
+    }
+
+    /* Floating Popups & Animations */
+    @keyframes floatUpFade {
+      0% { transform: translate(-50%, 6px) scale(0.85); opacity: 0; }
+      18% { transform: translate(-50%, -10px) scale(1.08); opacity: 1; }
+      100% { transform: translate(-50%, -56px) scale(0.96); opacity: 0; }
+    }
+    .float-badge {
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      animation: floatUpFade 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.86) translateY(16px); opacity: 0; }
+      75% { transform: scale(1.02) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+
+    #threeContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-dvh w-screen overflow-hidden">
+
+  <!-- ==================== TOP FROSTED-GLASS HUD HEADER ==================== -->
+  <header class="glass-bar flex items-center justify-between px-2.5 sm:px-4 py-2 shrink-0 z-30 gap-1.5">
+    <!-- Brand & Nickname -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-500 via-fuchsia-500 to-cyan-400 flex items-center justify-center shadow-lg shrink-0 text-sm font-black text-white">
+        3D
+      </div>
+      <div class="leading-tight min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-cute text-xs sm:text-sm font-bold tracking-wide text-white truncate">SNACK CATCHER 3D</h1>
+          <span class="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">
+            For <span id="hdrNickname">My Love</span> 💕
+          </span>
+        </div>
+        <div class="text-[10px] text-sky-300/80 font-medium hidden sm:block">Tokyo Arcade • おやつクレーン</div>
+      </div>
+    </div>
+
+    <!-- Coin Pill + Shelf + Vouchers + Edit + Mute -->
+    <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <!-- Coin Balance & Redeem Code Trigger -->
+      <button id="btnCoinPill" class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-yellow-500/20 hover:from-amber-500/35 hover:to-yellow-500/30 border border-amber-400/50 active:scale-95 transition">
+        <span class="text-xs sm:text-sm">🪙</span>
+        <span id="hudCoins" class="font-cute font-bold text-xs sm:text-sm text-amber-300 tabular-nums">5</span>
+        <span class="ml-0.5 px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] sm:text-[10px] font-black uppercase tracking-wider">+ Code</span>
+      </button>
+
+      <!-- Prize Shelf Pill -->
+      <button id="btnShelf" class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-pink-100 active:scale-95 transition">
+        <span>🏆</span>
+        <span id="hudShelfCount" class="tabular-nums">0/7</span>
+      </button>
+
+      <!-- Treat Vouchers Receipt -->
+      <button id="btnVouchers" class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-pink-500/30 to-fuchsia-500/30 hover:from-pink-500/40 hover:to-fuchsia-500/40 border border-pink-400/40 text-[11px] font-bold text-pink-100 active:scale-95 transition">
+        <span>🎟️</span>
+        <span class="hidden sm:inline">Vouchers</span>
+        <span id="hudVoucherCount" class="px-1.5 py-0.2 rounded-full bg-pink-500 text-white text-[10px] font-black">0</span>
+      </button>
+
+      <!-- Edit Notes -->
+      <button id="btnEditNotes" title="Edit Nickname & Love Notes" class="w-8 h-8 sm:w-auto sm:px-2.5 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center gap-1 text-[11px] font-semibold text-slate-100 active:scale-95 transition">
+        <span>💌</span><span class="hidden lg:inline">Edit Notes</span>
+      </button>
+
+      <!-- Pastel Cabinet Theme Switcher -->
+      <button id="btnTheme" title="Switch Pastel Cabinet Theme" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center text-xs active:scale-95 transition">
+        🎨
+      </button>
+
+      <!-- Cozy Arcade BGM Toggle -->
+      <button id="btnBgm" title="Toggle Cozy Arcade Music" class="w-8 h-8 rounded-xl bg-pink-500/25 hover:bg-pink-500/35 border border-pink-400/40 flex items-center justify-center text-xs active:scale-95 transition">
+        🎵
+      </button>
+
+      <!-- Audio Mute Toggle -->
+      <button id="btnMute" title="Toggle All Sound" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center text-xs active:scale-95 transition">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== CENTER: FULL-BLEED 3D THREE.JS VIEWPORT ==================== -->
+  <main class="relative flex-1 min-h-0 w-full overflow-hidden bg-[#070612]">
+    <div id="threeContainer" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- Confetti Overlay Canvas (for Win & Coin Burst) -->
+    <canvas id="fxCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+    <!-- Floating Camera View Pills (Front / Side / Corner) + 10s Digital LED Timer -->
+    <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+      <div class="flex items-center gap-1">
+        <button data-cam="front" class="cam-pill active px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer">FRONT</button>
+        <button data-cam="side" class="cam-pill px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer">SIDE</button>
+        <button data-cam="corner" class="cam-pill px-2.5 sm:px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-bold text-slate-200 cursor-pointer">CORNER</button>
+      </div>
+      <div id="hudTimer" class="led-timer px-3 py-1 rounded-full font-mono font-black text-xs sm:text-sm text-sky-300 tracking-wider">
+        10.0s
+      </div>
+    </div>
+
+    <!-- Subtle Drag-to-Peek Hint -->
+    <div class="absolute top-2.5 right-2.5 z-20 pointer-events-none hidden sm:flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/10 text-[10px] font-medium text-slate-300">
+      <span>👆</span><span>Drag glass to peek</span>
+    </div>
+  </main>
+
+  <!-- ==================== BOTTOM ERGONOMIC ARCADE CONTROL DECK ==================== -->
+  <footer class="control-deck shrink-0 z-30 px-3 sm:px-6 py-2.5 sm:py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <!-- LEFT: Tactile 4-Way Neon Arcade D-Pad (X & Z Movement) -->
+      <div class="grid grid-cols-3 grid-rows-3 gap-1 w-[138px] h-[116px] sm:w-[152px] sm:h-[124px] shrink-0">
+        <div></div>
+        <button id="btnUp" aria-label="Move Back" class="dpad-btn rounded-xl flex items-center justify-center text-white text-base sm:text-lg font-black cursor-pointer">▲</button>
+        <div></div>
+
+        <button id="btnLeft" aria-label="Move Left" class="dpad-btn rounded-xl flex items-center justify-center text-white text-base sm:text-lg font-black cursor-pointer">◀</button>
+        <div class="rounded-full bg-white/[0.06] border border-white/10 flex items-center justify-center text-[9px] font-extrabold text-sky-300/80">X/Z</div>
+        <button id="btnRight" aria-label="Move Right" class="dpad-btn rounded-xl flex items-center justify-center text-white text-base sm:text-lg font-black cursor-pointer">▶</button>
+
+        <div></div>
+        <button id="btnDown" aria-label="Move Front" class="dpad-btn rounded-xl flex items-center justify-center text-white text-base sm:text-lg font-black cursor-pointer">▼</button>
+        <div></div>
+      </div>
+
+      <!-- CENTER: Desktop Keyboard & Coin Tip -->
+      <div class="hidden sm:flex flex-col items-center text-center px-2 flex-1">
+        <div class="text-[11px] font-bold text-pink-200">3D Real-Arcade Crane</div>
+        <div class="text-[10px] text-slate-400 mt-0.5 leading-snug"><span class="text-white font-semibold">WASD / Arrows</span> (10s/coin) • <span class="text-pink-300 font-semibold">Space</span> Drop &amp; 2nd-Tap Stop<br/>Press <span class="text-amber-300 font-semibold">G</span> to Shake Glass (1×/coin)</div>
+      </div>
+
+      <!-- RIGHT: Cabinet Nudge + Restock Icon + Clean Glowing DROP Arcade Button -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <button id="btnNudge" title="Shake Cabinet Glass (1× per Coin)" class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 flex flex-col items-center justify-center text-amber-200 active:scale-95 transition cursor-pointer">
+          <span class="text-base leading-none">🫨</span>
+          <span class="text-[8px] font-bold uppercase tracking-wider mt-0.5">Shake</span>
+          <span id="nudgeBadge" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center shadow">1</span>
+        </button>
+
+        <button id="btnRestock" title="Free Restock & Shuffle Pile" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 flex flex-col items-center justify-center text-slate-200 active:scale-95 transition cursor-pointer">
+          <span class="text-base leading-none">🔄</span>
+          <span class="text-[8px] font-bold uppercase tracking-wider mt-0.5 text-slate-300">Pile</span>
+        </button>
+
+        <button id="btnDrop" class="drop-btn w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-full flex items-center justify-center text-white cursor-pointer">
+          <span id="dropBtnLabel" class="font-cute text-lg sm:text-xl font-bold leading-none tracking-wider drop-shadow">DROP</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== ROMANTIC START SCREEN ("FOR HER 💌") ==================== -->
+  <div id="welcomeModal" class="fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop glass-card rounded-[32px] max-w-sm w-full p-6 border-2 border-pink-400/45 text-center relative overflow-hidden">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-200 text-[10px] font-extrabold uppercase tracking-widest mb-3">
+        <span>✨</span><span>Private Tokyo Arcade Cabinet</span><span>✨</span>
+      </div>
+
+      <h2 class="font-cute text-2xl sm:text-3xl font-bold text-white mb-1">
+        For <span id="welcomeNickname" class="text-pink-300">My Love</span> 💌
+      </h2>
+      <p class="text-xs sm:text-sm text-pink-100/85 leading-relaxed mb-4">
+        Every snack you catch inside this 3D claw machine unlocks a love note &amp; a real-life treat voucher on me!
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 mb-5 text-center">
+        <div class="p-2.5 rounded-2xl bg-white/[0.06] border border-white/10">
+          <div class="text-lg mb-0.5">⏱️</div>
+          <div class="text-[10px] font-bold text-sky-300">10s / Coin</div>
+          <div class="text-[9px] text-slate-400">Aim X &amp; Z</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/[0.06] border border-white/10">
+          <div class="text-lg mb-0.5">⏬</div>
+          <div class="text-[10px] font-bold text-pink-300">2nd-Tap Stop</div>
+          <div class="text-[9px] text-slate-400">Snatch cup rims</div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-white/[0.06] border border-white/10">
+          <div class="text-lg mb-0.5">🔮</div>
+          <div class="text-[10px] font-bold text-amber-300">Gold Capsule</div>
+          <div class="text-[9px] text-slate-400">Any-date wildcard</div>
+        </div>
+      </div>
+
+      <button id="btnStartPlay" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-400 hover:brightness-110 text-white font-cute font-bold text-base shadow-[0_10px_28px_rgba(236,72,153,0.5)] active:scale-95 transition">
+        Start Playing (<span id="welcomeCoinCount">5</span> Coins Ready) 🪙
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== NEED MORE COINS? CODE REDEMPTION MODAL ==================== -->
+  <div id="codeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop glass-card rounded-3xl max-w-sm w-full p-5 sm:p-6 border border-amber-400/40 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-pink-500 flex items-center justify-center text-2xl shadow-lg mb-3">
+        🪙
+      </div>
+      <h2 class="font-cute text-xl sm:text-2xl font-bold text-white mb-1">Need More Coins? 💌</h2>
+      <p class="text-xs sm:text-sm text-pink-100/85 leading-relaxed mb-4">
+        You're out of coins! Ask your boyfriend for a secret 5-Coin Code to keep playing 💕
+      </p>
+
+      <div class="space-y-2.5 mb-3">
+        <input id="codeInput" type="text" maxlength="14" autocomplete="off" placeholder="Enter code (e.g. BOBA-7K2M)" class="w-full px-4 py-3 rounded-2xl bg-black/45 border-2 border-pink-400/40 focus:border-amber-400 focus:outline-none text-center font-mono font-extrabold text-base tracking-widest text-amber-200 uppercase placeholder:text-slate-500 placeholder:font-sans placeholder:tracking-normal placeholder:font-normal" />
+        <div id="codeFeedback" class="min-h-[18px] text-xs font-bold"></div>
+        <button id="btnRedeemCode" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 hover:from-amber-300 hover:to-pink-400 text-slate-950 font-cute font-bold text-base shadow-lg active:scale-95 transition">
+          Redeem +5 Coins ✨
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between pt-3 border-t border-white/10 text-[11px] text-slate-400">
+        <span>Codes Redeemed: <strong id="codesUsedCount" class="text-amber-300">0 / 50</strong></span>
+        <button id="btnCloseCodeModal" class="font-bold text-slate-200 hover:text-white px-2 py-1 rounded-lg bg-white/10">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== YUMMY CATCH! PRIZE REWARD MODAL ==================== -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop bg-gradient-to-b from-[#fff5fa] to-[#ffe4f0] text-rose-950 rounded-[32px] max-w-sm w-full p-6 border-4 border-pink-300 shadow-[0_24px_64px_rgba(236,72,153,0.55)] text-center">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm mb-3">
+        <span>🎉</span><span>YUMMY CATCH!</span><span>🎉</span>
+      </div>
+
+      <div id="winEmoji" class="text-6xl my-2 drop-shadow-md">🧋</div>
+      <h3 id="winTitle" class="font-cute text-2xl font-bold text-rose-950 mb-1">Brown Sugar Boba Milktea</h3>
+
+      <div class="my-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-100 to-pink-100 border-2 border-amber-300 text-rose-950 font-extrabold text-xs sm:text-sm shadow-sm">
+        🎟️ <span id="winVoucher">1x Brown Sugar Boba Milktea — My Treat!</span>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-white/95 border border-pink-200 text-xs sm:text-sm text-rose-900 leading-relaxed italic mb-5 shadow-sm">
+        "<span id="winNote">You're sweeter than brown sugar boba!</span>"
+      </div>
+
+      <button id="btnClaimWin" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-cute font-bold text-base shadow-lg active:scale-95 transition">
+        Claim Real-Life Treat Voucher ❤️
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== PRIZE SHELF MODAL (0/6 COLLECTED) ==================== -->
+  <div id="shelfModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop glass-card rounded-3xl max-w-md w-full p-5 sm:p-6 border border-pink-400/35">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+        <div>
+          <h3 class="font-cute text-xl font-bold text-white">🏆 <span id="shelfOwner">My Love</span>'s Prize Shelf</h3>
+          <p class="text-[11px] text-pink-200/75">Tap any unlocked snack to re-read its love note!</p>
+        </div>
+        <button id="btnCloseShelf" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+      <div id="shelfGrid" class="grid grid-cols-3 gap-2.5 mb-4"></div>
+      <button id="btnCloseShelf2" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">Back to Arcade</button>
+    </div>
+  </div>
+
+  <!-- ==================== TREAT VOUCHERS RECEIPT MODAL ==================== -->
+  <div id="voucherModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop bg-[#fff9fb] text-rose-950 rounded-[28px] max-w-md w-full p-5 sm:p-6 border-4 border-amber-300 shadow-2xl flex flex-col max-h-[85dvh]">
+      <div class="text-center border-b-2 border-dashed border-pink-300 pb-3 mb-3">
+        <div class="text-[10px] font-extrabold uppercase tracking-widest text-pink-500">Official Tokyo Arcade Treat Receipt</div>
+        <h3 class="font-cute text-2xl font-bold text-rose-950">🎟️ <span id="rcptOwner">My Love</span>'s Vouchers</h3>
+        <p class="text-[11px] text-rose-700/80">Save or screenshot &amp; send anytime for real snacks!</p>
+      </div>
+      <div id="voucherList" class="flex-1 overflow-y-auto space-y-2 pr-1 my-1"></div>
+      <div class="border-t-2 border-dashed border-pink-300 pt-3 mt-3 flex flex-col gap-2">
+        <button id="btnDownloadReceipt" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-105 text-white font-cute font-bold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span>📸</span><span>Save Receipt PNG to Share</span>
+        </button>
+        <button id="btnCloseVouchers" class="w-full py-2.5 rounded-xl bg-rose-950 hover:bg-rose-900 text-pink-100 font-bold text-xs uppercase tracking-wider active:scale-95">
+          Back to Claw Machine
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT NOTES & NICKNAME MODAL ==================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="anim-pop glass-card rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-pink-300/35 flex flex-col max-h-[88dvh]">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+        <div>
+          <h3 class="font-cute text-lg sm:text-xl font-bold text-white">💌 Customize Nickname &amp; Love Notes</h3>
+          <p class="text-[11px] text-pink-200/75">Saved automatically on this device for when she plays!</p>
+        </div>
+        <button id="btnCloseEdit" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto space-y-3 pr-1 text-xs">
+        <div>
+          <label class="block font-bold text-pink-200 mb-1">Her Nickname</label>
+          <input id="inputNickname" type="text" maxlength="24" class="w-full px-3 py-2 rounded-xl bg-white/10 border border-pink-300/30 text-white focus:outline-none focus:border-pink-400" />
+        </div>
+        <div id="editFields" class="space-y-2.5"></div>
+      </div>
+      <div class="pt-3 mt-3 border-t border-white/10">
+        <button id="btnSaveEdit" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-cute font-bold text-sm shadow-lg active:scale-95">
+          Save Personalization ✨
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3D THREE.JS GAME ENGINE & AUDIO ==================== -->
+  <script>
+    (() => {
+      // =========================================================
+      // 1. 50 SINGLE-USE 5-COIN SECRET CODES
+      // =========================================================
+      const VALID_CODES = [
+        'BOBA-7K2M', 'TAKO-9P4X', 'BULD-3N8Q', 'FRIE-6W5R', 'POTA-2H9J',
+        'MCFL-8C3V', 'LOVE-4T7B', 'CUTE-5M2D', 'DATE-9G6F', 'HUGS-1Y8K',
+        'KISS-7R3P', 'BABY-2X9N', 'SWET-6J4W', 'YUMI-8Q5L', 'CRSH-3V7H',
+        'MOOD-9D2C', 'SNCK-4K8T', 'TRET-5P6M', 'CLAW-1N9R', 'LUCK-7B3X',
+        'STAR-8W2G', 'MOON-6F5J', 'PINK-3H7Q', 'GOLD-9L4V', 'NEON-2C8D',
+        'TOKY-5T6K', 'OSAK-4M9P', 'CHER-8R2N', 'SMIL-1X7B', 'HART-6G3W',
+        'SUGR-9J5F', 'SPCY-3Q8H', 'CHEE-7V4L', 'CREM-2D9C', 'PERL-5K6T',
+        'CHOC-8P2M', 'OREO-4N7R', 'CRSP-1B9X', 'SAUC-6W3G', 'MAYO-9F5J',
+        'BONI-3H8Q', 'FLAM-7L4V', 'JUMB-2C9D', 'MEGA-5T6K', 'SWRL-8M3P',
+        'YUMY-4R7N', 'HAPY-1X9B', 'MAGC-6G2W', 'DREM-9J5F', 'EVRY-8Q3H'
+      ];
+      const NORMALIZED_CODES = new Map(
+        VALID_CODES.map(code => [code.replace(/[^A-Z0-9]/g, ''), code])
+      );
+
+      // =========================================================
+      // 2. PROCEDURAL WEB AUDIO + COZY BGM + MOBILE HAPTICS
+      // =========================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.bgmOn = true;
+          this.bgmStep = 0;
+          this.bgmTimer = null;
+          this.servoOsc = null;
+          this.servoGain = null;
+        }
+        init() {
+          if (this.ctx) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            if (!this.bgmTimer) this.startBgm();
+            return;
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          this.servoOsc = this.ctx.createOscillator();
+          this.servoOsc.type = 'triangle';
+          this.servoOsc.frequency.value = 140;
+          this.servoGain = this.ctx.createGain();
+          this.servoGain.gain.value = 0.0001;
+          this.servoOsc.connect(this.servoGain);
+          this.servoGain.connect(this.ctx.destination);
+          this.servoOsc.start();
+          this.startBgm();
+        }
+        startBgm() {
+          if (this.bgmTimer) return;
+          // Dreamy kawaii Tokyo arcade music-box progression (Fmaj7 -> Em7 -> Dm7 -> Cmaj7)
+          const notes = [
+            523.25, 659.25, 783.99, 987.77, 783.99, 659.25, 587.33, 783.99,
+            493.88, 587.33, 739.99, 880.00, 739.99, 587.33, 523.25, 659.25,
+            440.00, 523.25, 659.25, 783.99, 659.25, 523.25, 493.88, 587.33,
+            392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 523.25, 659.25
+          ];
+          this.bgmTimer = setInterval(() => {
+            if (!this.ctx || this.muted || !this.bgmOn || this.ctx.state !== 'running') return;
+            const freq = notes[this.bgmStep % notes.length];
+            this.bgmStep++;
+            const t = this.ctx.currentTime;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.022, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0004, t + 0.36);
+            o.connect(g);
+            g.connect(this.ctx.destination);
+            o.start(t);
+            o.stop(t + 0.38);
+          }, 260);
+        }
+        vibrate(p) {
+          if (navigator.vibrate) { try { navigator.vibrate(p); } catch (_) {} }
+        }
+        setServo(on, freq = 145) {
+          if (!this.ctx || !this.servoGain) return;
+          const t = this.ctx.currentTime;
+          if (this.muted || !on) {
+            this.servoGain.gain.setTargetAtTime(0.0001, t, 0.05);
+          } else {
+            this.servoOsc.frequency.setTargetAtTime(freq, t, 0.04);
+            this.servoGain.gain.setTargetAtTime(0.028, t, 0.05);
+          }
+        }
+        tone(f1, type, dur, vol = 0.1, f2 = null, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          const t = this.ctx.currentTime + delay;
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f1, t);
+          if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          o.connect(g); g.connect(this.ctx.destination);
+          o.start(t); o.stop(t + dur);
+        }
+        coinClink() {
+          this.tone(1860, 'sine', 0.08, 0.12);
+          this.tone(2640, 'sine', 0.16, 0.11, null, 0.06);
+          this.vibrate(18);
+        }
+        btnBeep() {
+          this.tone(580, 'sine', 0.06, 0.08, 760);
+          this.vibrate(10);
+        }
+        clampSnap() {
+          this.tone(280, 'triangle', 0.1, 0.13, 140);
+          this.tone(720, 'sine', 0.07, 0.08, 420, 0.03);
+          this.vibrate([18, 28, 22]);
+        }
+        heartbeat(high = false) {
+          this.tone(high ? 880 : 660, 'sine', 0.055, 0.075);
+        }
+        timerBeep(urgent = false) {
+          this.tone(urgent ? 1040 : 780, 'square', 0.06, urgent ? 0.08 : 0.05);
+          if (urgent) this.vibrate(14);
+        }
+        slipSwoosh() {
+          this.tone(620, 'sine', 0.28, 0.11, 190);
+          this.tone(410, 'triangle', 0.2, 0.07, 140, 0.06);
+          this.vibrate([32, 35, 32]);
+        }
+        thud() {
+          this.tone(130, 'sine', 0.09, 0.09, 60);
+        }
+        glassNudge() {
+          this.tone(95, 'triangle', 0.16, 0.16, 48);
+          this.tone(1120, 'sine', 0.07, 0.06, 860, 0.03);
+          this.vibrate([35, 25, 45]);
+        }
+        codeUnlock() {
+          [587.33, 739.99, 880, 1174.66].forEach((n, i) => this.tone(n, 'triangle', 0.2, 0.12, null, i * 0.07));
+          this.vibrate([25, 35, 55]);
+        }
+        winFanfare() {
+          [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((n, i) => this.tone(n, 'triangle', 0.24, 0.13, null, i * 0.075));
+          this.vibrate([40, 45, 40, 45, 95]);
+        }
+      }
+
+      const sfx = new SoundEngine();
+
+      // =========================================================
+      // 3. SNACK CATALOG & PERSISTENT STATE
+      // =========================================================
+      const STORAGE_KEY = 'snack_catcher_3d_tokyo_v1';
+
+      const DEFAULT_SNACKS = [
+        {
+          id: 'takoyaki', emoji: '🐙', name: 'Osaka Takoyaki Boat',
+          radius: 0.44, height: 0.36, slickness: 0.72,
+          reward: '1x Fresh Hot Osaka Takoyaki Box — My Treat!',
+          note: "You're the hottest, cutest snack in town! Next time we go out, sizzling takoyaki with extra Kewpie mayo & bonito is on me! ✨"
+        },
+        {
+          id: 'milktea', emoji: '🧋', name: 'Brown Sugar Boba Milktea',
+          radius: 0.38, height: 0.72, slickness: 0.94,
+          reward: '1x Large Brown Sugar Boba Milktea — My Treat!',
+          note: "Life is sweeter than brown sugar pearls whenever I'm with you! Let's go on your favorite milktea date soon ❤️"
+        },
+        {
+          id: 'buldak', emoji: '🔥', name: 'Spicy Buldak Hot Ramen',
+          radius: 0.42, height: 0.56, slickness: 0.78,
+          reward: '1x Spicy Buldak & Cozy Movie Night — My Treat!',
+          note: "You're hotter than 2x Spicy Buldak—and I promise I'll always bring the cold milk, snacks, and cuddles! 🔥💕"
+        },
+        {
+          id: 'bff_fries', emoji: '🍟', name: 'BFF Fries Mega Box',
+          radius: 0.43, height: 0.64, slickness: 0.75,
+          reward: '1x Sharing Size BFF Fries Date — My Treat!',
+          note: "You're my best friend, my favorite person, and my forever snack partner! Let's share a giant box of crispy golden fries 🍟❤️"
+        },
+        {
+          id: 'potato_corner', emoji: '🥔', name: 'Potato Corner Jumbo',
+          radius: 0.38, height: 0.66, slickness: 0.91,
+          reward: '1x Potato Corner Jumbo/Giga Fries — My Treat!',
+          note: "Cheese, BBQ, or Sour Cream—whatever flavor you're craving, your next Potato Corner run is officially sponsored by me! 🌟"
+        },
+        {
+          id: 'mcflurry', emoji: '🍨', name: 'Oreo McFlurry Swirl',
+          radius: 0.39, height: 0.70, slickness: 0.93,
+          reward: '1x Cold Oreo McFlurry Dessert Run — My Treat!',
+          note: "Sweet, cool, and guaranteed to make me smile—just like you! Redeem this anytime you want an ice cream run 🍦❤️"
+        },
+        {
+          id: 'golden_gachapon', emoji: '🔮', name: 'Golden Gachapon Wildcard',
+          isRare: true, radius: 0.36, height: 0.52, slickness: 0.89,
+          reward: '1x ANY Craving or Dream Date of Your Choice — Golden Wildcard!',
+          note: "JACKPOT!! You caught the ultra-rare Golden Gachapon! Name ANY craving, snack run, or date idea you want—no limits, my treat! ✨👑❤️"
+        }
+      ];
+
+      const CABINET_THEMES = {
+        sakura: {
+          label: 'Sakura Pink',
+          bg: 0x0d0614, fog: 0x0d0614,
+          frame: 0x2b1530, trim: 0xfff1f2, led: 0xf472b6,
+          rim1: 0xf472b6, rim2: 0xfbbf24, bokeh: 0xf472b6,
+          turfA: '#2d1836', turfB: '#3b1f47',
+          marqueeA: '#be185d', marqueeB: '#f472b6', marqueeC: '#fbbf24'
+        },
+        matcha: {
+          label: 'Matcha Mint',
+          bg: 0x061210, fog: 0x061210,
+          frame: 0x122b26, trim: 0xecfdf5, led: 0x34d399,
+          rim1: 0x34d399, rim2: 0xfde047, bokeh: 0x6ee7b7,
+          turfA: '#17332c', turfB: '#20453c',
+          marqueeA: '#047857', marqueeB: '#10b981', marqueeC: '#facc15'
+        },
+        midnight: {
+          label: 'Midnight Neon',
+          bg: 0x070612, fog: 0x070612,
+          frame: 0x1e1b38, trim: 0xf1f5f9, led: 0x38bdf8,
+          rim1: 0xec4899, rim2: 0x38bdf8, bokeh: 0xf472b6,
+          turfA: '#241b42', turfB: '#2f2354',
+          marqueeA: '#be185d', marqueeB: '#ec4899', marqueeC: '#0284c7'
+        }
+      };
+      const THEME_ORDER = ['sakura', 'matcha', 'midnight'];
+
+      function loadState() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { return null; }
+      }
+      const saved = loadState();
+
+      const SNACKS = DEFAULT_SNACKS.map(def => ({
+        ...def,
+        reward: saved?.snacks?.[def.id]?.reward || def.reward,
+        note: saved?.snacks?.[def.id]?.note || def.note
+      }));
+
+      const game = {
+        nickname: saved?.nickname || 'My Love',
+        theme: CABINET_THEMES[saved?.theme] ? saved.theme : 'sakura',
+        coins: typeof saved?.coins === 'number' ? saved.coins : 5,
+        nudgesLeft: 1,
+        nudgeShake: 0,
+        redeemedCodes: new Set(saved?.redeemedCodes || []),
+        unlockedIds: new Set(saved?.unlockedIds || []),
+        wonCounts: saved?.wonCounts || {}, // { takoyaki: 2, milktea: 1 }
+        camPreset: 'front',
+        orbitOffset: { yaw: 0, pitch: 0 },
+        input: { x: 0, z: 0 },
+        keys: { left: false, right: false, up: false, down: false },
+        turnTimer: 10.0,
+        lastBeepSec: 4,
+        items: [],
+        gachaponCores: [],
+        confetti: [],
+        pendingWin: null,
+        claw: {
+          x: 0.6, z: 0.3, y: 3.1,
+          vx: 0, vz: 0,
+          topY: 3.1,
+          angleX: 0, velAX: 0,
+          angleZ: 0, velAZ: 0,
+          open: 0.56,
+          closedTarget: 0.06,
+          phase: 'READY', // READY | ACTIVE_AIM | DROPPING | CLOSING | LIFTING | RETURNING | RELEASING
+          dropElapsed: 0,
+          grabbed: null,
+          grabLocalOffset: new THREE.Vector3(),
+          gripScore: 1,
+          slipAt: -1,
+          slipping: false,
+          slipProg: 0,
+          liftProg: 0,
+          tickAccum: 0,
+          timer: 0
+        }
+      };
+
+      function saveState() {
+        try {
+          const snacksMap = {};
+          SNACKS.forEach(s => snacksMap[s.id] = { reward: s.reward, note: s.note });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            nickname: game.nickname,
+            theme: game.theme,
+            coins: game.coins,
+            redeemedCodes: Array.from(game.redeemedCodes),
+            unlockedIds: Array.from(game.unlockedIds),
+            wonCounts: game.wonCounts,
+            snacks: snacksMap
+          }));
+        } catch (_) {}
+      }
+
+      // =========================================================
+      // 4. PROCEDURAL HIGH-RES CANVAS TEXTURES FOR 3D MODELS
+      // =========================================================
+      function makeTexture(w, h, drawFn) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        drawFn(ctx, w, h);
+        const tex = new THREE.CanvasTexture(c);
+        tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const TEX = {
+        turf: makeTexture(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#2d1836';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#3b1f47';
+          const s = 32;
+          for (let y = 0; y < h; y += s) {
+            for (let x = 0; x < w; x += s) {
+              if (((x + y) / s) % 2 === 0) ctx.fillRect(x, y, s, s);
+            }
+          }
+          ctx.strokeStyle = 'rgba(244,114,182,0.14)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(2, 2, w - 4, h - 4);
+        }),
+        marquee: makeTexture(512, 96, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, w, 0);
+          g.addColorStop(0, '#be185d'); g.addColorStop(0.5, '#f472b6'); g.addColorStop(1, '#fbbf24');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, w - 8, h - 8);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 32px Inter, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('SNACK CATCHER 3D • おやつクレーン', w / 2, h / 2 + 2);
+        }),
+        wood: makeTexture(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#e5b982'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#c49055'; ctx.lineWidth = 3;
+          for (let y = 0; y < h; y += 14) {
+            ctx.beginPath(); ctx.moveTo(0, y);
+            ctx.bezierCurveTo(w * 0.3, y + 6, w * 0.7, y - 6, w, y);
+            ctx.stroke();
+          }
+        }),
+        takoyakiBall: makeTexture(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#d97724'; ctx.fillRect(0, 0, w, h);
+          // Glossy dark-brown takoyaki sauce top cap
+          ctx.fillStyle = '#4a1d08'; ctx.fillRect(0, 0, w, h * 0.48);
+          // Crisp white zigzag Kewpie mayo stripes
+          ctx.strokeStyle = '#fffbeb'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+          for (let x = 16; x < w; x += 38) {
+            ctx.beginPath();
+            ctx.moveTo(x, 10); ctx.lineTo(x + 14, 42); ctx.lineTo(x - 4, 74); ctx.lineTo(x + 16, 106);
+            ctx.stroke();
+          }
+          // Bright green aonori seaweed flecks
+          ctx.fillStyle = '#16a34a';
+          for (let i = 0; i < 45; i++) {
+            ctx.fillRect(Math.random() * w, Math.random() * h * 0.45, 7, 4);
+          }
+        }),
+        bobaTea: makeTexture(256, 256, (ctx, w, h) => {
+          const g = ctx.createLinearGradient(0, 0, 0, h);
+          g.addColorStop(0, '#f7e5c8'); g.addColorStop(0.65, '#dfb483'); g.addColorStop(1, '#6b2f0e');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+          // Tiger-stripe brown sugar drips
+          ctx.fillStyle = 'rgba(78, 30, 8, 0.78)';
+          for (let i = 0; i < 9; i++) {
+            const x = i * 30 + 10;
+            ctx.beginPath();
+            ctx.moveTo(x, 35); ctx.quadraticCurveTo(x + 14, 110, x - 6, 175);
+            ctx.lineTo(x + 10, 175); ctx.quadraticCurveTo(x + 24, 110, x + 12, 35);
+            ctx.fill();
+          }
+        }),
+        buldakWrap: makeTexture(512, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#141219'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, w, 46);
+          ctx.fillStyle = '#f97316'; ctx.fillRect(0, 46, w, 10);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 42px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('BULDAK', w / 2, 128);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '800 22px Inter, sans-serif';
+          ctx.fillText('HOT CHICKEN • 2X SPICY 🔥', w / 2, 168);
+          // Flame motifs at bottom
+          ctx.fillStyle = '#ef4444';
+          for (let x = 0; x < w; x += 48) {
+            ctx.beginPath(); ctx.moveTo(x, h); ctx.quadraticCurveTo(x + 24, h - 58, x + 48, h); ctx.fill();
+          }
+        }),
+        buldakNoodles: makeTexture(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = '#f97316'; ctx.lineWidth = 8;
+          for (let i = 0; i < 24; i++) {
+            ctx.beginPath();
+            ctx.arc(Math.random() * w, Math.random() * h, 16 + Math.random() * 14, 0, Math.PI * 1.4);
+            ctx.stroke();
+          }
+          // Toasted sesame seeds & green scallions
+          ctx.fillStyle = '#fef3c7';
+          for (let i = 0; i < 36; i++) ctx.fillRect(Math.random() * w, Math.random() * h, 4, 2);
+          ctx.fillStyle = '#22c55e';
+          for (let i = 0; i < 22; i++) ctx.fillRect(Math.random() * w, Math.random() * h, 7, 5);
+        }),
+        bffBox: makeTexture(256, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.roundRect(38, 84, 180, 74, 18); ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '900 30px Inter, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('BFF FRIES ♥', w / 2, 122);
+        }),
+        potatoWrap: makeTexture(512, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#facc15'; ctx.fillRect(0, 34, w, 78);
+          ctx.fillStyle = '#14532d';
+          ctx.font = '900 32px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('POTATO CORNER', w / 2, 82);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '800 22px Inter, sans-serif';
+          ctx.fillText('JUMBO • FLAVORED FRIES', w / 2, 160);
+        }),
+        mcflurryWrap: makeTexture(512, 256, (ctx, w, h) => {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath(); ctx.moveTo(0, 70); ctx.quadraticCurveTo(w * 0.5, 130, w, 70); ctx.lineTo(w, 155); ctx.quadraticCurveTo(w * 0.5, 205, 0, 155); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 34px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('McFLURRY • OREO', w / 2, 138);
+        })
+      };
+      TEX.turf.wrapS = TEX.turf.wrapT = THREE.RepeatWrapping;
+      TEX.turf.repeat.set(3, 3);
+
+      // =========================================================
+      // 5. 6 REALISTIC 3D FOOD MODEL BUILDERS
+      // =========================================================
+      function buildFoodMesh(id) {
+        const g = new THREE.Group();
+
+        if (id === 'takoyaki') {
+          // Curved wooden Japanese fune boat tray
+          const boatMat = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.72 });
+          const boat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.30, 0.16, 16), boatMat);
+          boat.scale.set(1.22, 1, 0.85);
+          boat.position.y = 0.08;
+          g.add(boat);
+
+          // 6 golden-brown crispy spheres with sauce, mayo & aonori texture
+          const ballMat = new THREE.MeshStandardMaterial({ map: TEX.takoyakiBall, roughness: 0.35, metalness: 0.05 });
+          const coords = [[-0.22, -0.11], [0, -0.12], [0.22, -0.11], [-0.20, 0.11], [0, 0.12], [0.20, 0.11]];
+          coords.forEach(([bx, bz]) => {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.115, 14, 12), ballMat);
+            b.position.set(bx, 0.21, bz);
+            g.add(b);
+          });
+
+          // Delicate curled tan bonito flakes on top
+          const bonitoMat = new THREE.MeshStandardMaterial({ color: 0xf4cfa0, side: THREE.DoubleSide, roughness: 0.85 });
+          for (let i = 0; i < 6; i++) {
+            const flake = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.06), bonitoMat);
+            flake.position.set((Math.random() - 0.5) * 0.36, 0.33, (Math.random() - 0.5) * 0.2);
+            flake.rotation.set(Math.random(), Math.random() * Math.PI, Math.random());
+            g.add(flake);
+          }
+
+        } else if (id === 'milktea') {
+          // Inner creamy tiger-stripe milk tea
+          const tea = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.27, 0.20, 0.56, 20),
+            new THREE.MeshStandardMaterial({ map: TEX.bobaTea, roughness: 0.25 })
+          );
+          tea.position.y = 0.29;
+          g.add(tea);
+
+          // Glossy black tapioca boba pearls at bottom
+          const pearlMat = new THREE.MeshStandardMaterial({ color: 0x180a05, roughness: 0.15, metalness: 0.15 });
+          for (let i = 0; i < 10; i++) {
+            const a = (i / 10) * Math.PI * 2;
+            const p = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), pearlMat);
+            p.position.set(Math.cos(a) * 0.14, 0.07 + (i % 2) * 0.05, Math.sin(a) * 0.14);
+            g.add(p);
+          }
+
+          // Translucent ice cubes near top
+          const iceMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.55, roughness: 0.1 });
+          for (let i = 0; i < 3; i++) {
+            const ice = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), iceMat);
+            ice.position.set((i - 1) * 0.11, 0.50, (i % 2 ? 0.06 : -0.06));
+            ice.rotation.set(0.4, i, 0.3);
+            g.add(ice);
+          }
+
+          // Clear glossy outer plastic cup & dome lid
+          const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1 });
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.22, 0.60, 20, 1, true), glassMat);
+          cup.position.y = 0.30;
+          g.add(cup);
+
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.30, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), glassMat);
+          dome.position.y = 0.58;
+          g.add(dome);
+
+          // Thick angled black boba straw
+          const straw = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.036, 0.036, 0.48, 10),
+            new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 })
+          );
+          straw.position.set(0.06, 0.72, 0);
+          straw.rotation.z = -0.18;
+          g.add(straw);
+
+        } else if (id === 'buldak') {
+          // Matte-black & fiery-crimson Buldak ramen cup
+          const cup = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.34, 0.26, 0.48, 22),
+            new THREE.MeshStandardMaterial({ map: TEX.buldakWrap, roughness: 0.45 })
+          );
+          cup.position.y = 0.24;
+          g.add(cup);
+
+          // Glossy spicy red wavy noodle mound
+          const noodles = new THREE.Mesh(
+            new THREE.SphereGeometry(0.32, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            new THREE.MeshStandardMaterial({ map: TEX.buldakNoodles, roughness: 0.22, metalness: 0.08 })
+          );
+          noodles.position.y = 0.44;
+          noodles.scale.y = 0.62;
+          g.add(noodles);
+
+        } else if (id === 'bff_fries') {
+          // Oversized glossy red fast-food fry carton
+          const boxMat = new THREE.MeshStandardMaterial({ map: TEX.bffBox, roughness: 0.35 });
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.34), boxMat);
+          box.position.y = 0.22;
+          g.add(box);
+
+          // 26 individual 3D golden-fried French fries sticking out at varied angles
+          const fryMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 });
+          const fryGeo = new THREE.BoxGeometry(0.055, 0.34, 0.055);
+          for (let i = 0; i < 26; i++) {
+            const fry = new THREE.Mesh(fryGeo, fryMat);
+            fry.position.set((Math.random() - 0.5) * 0.44, 0.45 + Math.random() * 0.14, (Math.random() - 0.5) * 0.22);
+            fry.rotation.set((Math.random() - 0.5) * 0.35, Math.random() * Math.PI, (Math.random() - 0.5) * 0.4);
+            g.add(fry);
+          }
+
+        } else if (id === 'potato_corner') {
+          // Emerald-green & yellow tapered Jumbo fry cup
+          const cup = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.22, 0.50, 22),
+            new THREE.MeshStandardMaterial({ map: TEX.potatoWrap, roughness: 0.42 })
+          );
+          cup.position.y = 0.25;
+          g.add(cup);
+
+          // Overflowing mound of seasoned cheese/BBQ fries
+          const cheeseMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.65 });
+          const bbqMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.68 });
+          const fryGeo = new THREE.BoxGeometry(0.052, 0.30, 0.052);
+          for (let i = 0; i < 22; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const rad = Math.random() * 0.22;
+            const fry = new THREE.Mesh(fryGeo, i % 3 === 0 ? bbqMat : cheeseMat);
+            fry.position.set(Math.cos(a) * rad, 0.50 + Math.random() * 0.11, Math.sin(a) * rad);
+            fry.rotation.set((Math.random() - 0.5) * 0.4, Math.random(), (Math.random() - 0.5) * 0.4);
+            g.add(fry);
+          }
+
+        } else if (id === 'mcflurry') {
+          // MCFLURRY: Glossy white & royal-blue dessert cup
+          const cup = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.31, 0.22, 0.48, 22),
+            new THREE.MeshStandardMaterial({ map: TEX.mcflurryWrap, roughness: 0.28 })
+          );
+          cup.position.y = 0.24;
+          g.add(cup);
+
+          // Tall swirled vanilla soft-serve peak
+          const creamMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.22 });
+          const swirl1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), creamMat);
+          swirl1.position.y = 0.48; swirl1.scale.y = 0.72;
+          g.add(swirl1);
+          const swirl2 = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.28, 16), creamMat);
+          swirl2.position.y = 0.64;
+          g.add(swirl2);
+
+          // Chunky dark-chocolate Oreo cookie crumbles
+          const oreoMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.85 });
+          for (let i = 0; i < 16; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04), oreoMat);
+            cr.position.set(Math.cos(a) * 0.18, 0.49 + Math.random() * 0.22, Math.sin(a) * 0.18);
+            g.add(cr);
+          }
+
+          // Iconic thick translucent square hollow McFlurry spoon
+          const spoon = new THREE.Mesh(
+            new THREE.BoxGeometry(0.075, 0.46, 0.075),
+            new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.72, roughness: 0.12 })
+          );
+          spoon.position.set(0.11, 0.68, 0.04);
+          spoon.rotation.z = -0.32;
+          g.add(spoon);
+
+        } else {
+          // RARE GOLDEN GACHAPON WILDCARD CAPSULE
+          const goldBottom = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 22, 14, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.82, roughness: 0.18 })
+          );
+          goldBottom.position.y = 0.28;
+          g.add(goldBottom);
+
+          const clearTop = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
+            new THREE.MeshPhysicalMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.38, roughness: 0.06, metalness: 0.1 })
+          );
+          clearTop.position.y = 0.28;
+          g.add(clearTop);
+
+          const seamRing = new THREE.Mesh(
+            new THREE.TorusGeometry(0.282, 0.022, 10, 28),
+            new THREE.MeshStandardMaterial({ color: 0xec4899, metalness: 0.4, roughness: 0.25 })
+          );
+          seamRing.rotation.x = Math.PI / 2;
+          seamRing.position.y = 0.28;
+          g.add(seamRing);
+
+          // Glowing floating Golden Star/Heart Core inside the capsule
+          const core = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.12, 0),
+            new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.85, roughness: 0.15 })
+          );
+          core.position.y = 0.34;
+          g.add(core);
+          g.userData.coreMesh = core;
+        }
+
+        g.traverse(obj => {
+          if (obj.isMesh && obj !== g.userData.coreMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        return g;
+      }
+
+      // =========================================================
+      // 6. THREE.JS SCENE, CABINET, GANTRY & 3-PRONG CLAW
+      // =========================================================
+      const container = document.getElementById('threeContainer');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070612);
+      scene.fog = new THREE.FogExp2(0x070612, 0.055);
+
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting: Moody Neo-Tokyo Neon Rim + Bright Interior Overhead
+      scene.add(new THREE.AmbientLight(0xd8b4fe, 0.72));
+
+      const topSpot = new THREE.SpotLight(0xfff7ed, 1.55, 16, Math.PI * 0.42, 0.45);
+      topSpot.position.set(0, 6.2, 1.5);
+      topSpot.castShadow = true;
+      topSpot.shadow.mapSize.set(1024, 1024);
+      scene.add(topSpot);
+
+      const pinkRim = new THREE.PointLight(0xec4899, 1.2, 12);
+      pinkRim.position.set(-4.2, 3.2, 2.5);
+      scene.add(pinkRim);
+
+      const cyanRim = new THREE.PointLight(0x38bdf8, 1.15, 12);
+      cyanRim.position.set(4.2, 3.2, 2.5);
+      scene.add(cyanRim);
+
+      // Reflective Dark Arcade Floor
+      const arcadeFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(32, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0b0a1a, roughness: 0.2, metalness: 0.65 })
+      );
+      arcadeFloor.rotation.x = -Math.PI / 2;
+      arcadeFloor.position.y = -1.6;
+      arcadeFloor.receiveShadow = true;
+      scene.add(arcadeFloor);
+
+      // Floating Ambient Bokeh Particles
+      const bokehGeo = new THREE.BufferGeometry();
+      const bokehPos = new Float32Array(70 * 3);
+      for (let i = 0; i < 70; i++) {
+        bokehPos[i * 3] = (Math.random() - 0.5) * 14;
+        bokehPos[i * 3 + 1] = Math.random() * 6 - 0.5;
+        bokehPos[i * 3 + 2] = -3 - Math.random() * 6;
+      }
+      bokehGeo.setAttribute('position', new THREE.BufferAttribute(bokehPos, 3));
+      const bokehMat = new THREE.PointsMaterial({ color: 0xf472b6, size: 0.16, transparent: true, opacity: 0.45 });
+      const bokehPoints = new THREE.Points(bokehGeo, bokehMat);
+      scene.add(bokehPoints);
+
+      // Cabinet Group (enables realistic physical glass nudge shake!)
+      const cabinetGroup = new THREE.Group();
+      scene.add(cabinetGroup);
+
+      // Cabinet Dimensions: Inner playfield X in [-1.95, 1.95], Z in [-1.45, 1.45], Floor Y = 0
+      const CAB_W = 4.2, CAB_D = 3.2, CAB_H = 4.0;
+      const CHUTE_X = -1.25, CHUTE_Z = 0.85; // Front-left prize chute
+
+      // Base Cabinet Pedestal
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2b1530, roughness: 0.35, metalness: 0.6 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xfff1f2, roughness: 0.25, metalness: 0.45 });
+
+      const pedestal = new THREE.Mesh(new THREE.BoxGeometry(CAB_W + 0.2, 1.6, CAB_D + 0.2), frameMat);
+      pedestal.position.y = -0.8;
+      cabinetGroup.add(pedestal);
+
+      // Pastel-Checkered Matte Arcade Turf Deck
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(CAB_W, 0.1, CAB_D),
+        new THREE.MeshStandardMaterial({ map: TEX.turf, roughness: 0.85 })
+      );
+      deck.position.y = -0.05;
+      deck.receiveShadow = true;
+      cabinetGroup.add(deck);
+
+      // Sunken Front-Left Prize Chute Hole & Clear Acrylic Guard Wall
+      const chuteHole = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.14, 1.05),
+        new THREE.MeshStandardMaterial({ color: 0x05040d, roughness: 0.9 })
+      );
+      chuteHole.position.set(CHUTE_X, -0.02, CHUTE_Z);
+      cabinetGroup.add(chuteHole);
+
+      const guardMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.34, roughness: 0.1 });
+      const guardRight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 1.08), guardMat);
+      guardRight.position.set(CHUTE_X + 0.59, 0.36, CHUTE_Z);
+      cabinetGroup.add(guardRight);
+      const guardBack = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 0.06), guardMat);
+      guardBack.position.set(CHUTE_X, 0.36, CHUTE_Z - 0.54);
+      cabinetGroup.add(guardBack);
+
+      // 4 Vertical Corner Pillars + Dynamic Glowing Neon LED Strips
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+      const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+      corners.forEach(([sx, sz]) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, CAB_H, 0.16), trimMat);
+        pillar.position.set(sx * (CAB_W / 2), CAB_H / 2, sz * (CAB_D / 2));
+        cabinetGroup.add(pillar);
+
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.055, CAB_H - 0.15, 0.055), ledMat);
+        led.position.set(sx * (CAB_W / 2 - 0.1), CAB_H / 2, sz * (CAB_D / 2 - 0.1));
+        cabinetGroup.add(led);
+      });
+
+      // Top Canopy & Glowing Marquee Sign
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(CAB_W + 0.24, 0.62, CAB_D + 0.24), frameMat);
+      canopy.position.y = CAB_H + 0.31;
+      cabinetGroup.add(canopy);
+
+      const marquee = new THREE.Mesh(
+        new THREE.PlaneGeometry(CAB_W - 0.2, 0.46),
+        new THREE.MeshBasicMaterial({ map: TEX.marquee })
+      );
+      marquee.position.set(0, CAB_H + 0.31, CAB_D / 2 + 0.13);
+      cabinetGroup.add(marquee);
+
+      // Semi-Transparent Glossy Acrylic Back & Side Panels
+      const backWall = new THREE.Mesh(
+        new THREE.PlaneGeometry(CAB_W, CAB_H),
+        new THREE.MeshStandardMaterial({ color: 0x16122c, roughness: 0.4, metalness: 0.25 })
+      );
+      backWall.position.set(0, CAB_H / 2, -CAB_D / 2);
+      cabinetGroup.add(backWall);
+
+      const acrylicMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0.1, depthWrite: false
+      });
+      const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(CAB_W, CAB_H), acrylicMat);
+      frontGlass.position.set(0, CAB_H / 2, CAB_D / 2);
+      cabinetGroup.add(frontGlass);
+
+      // Overhead 3D Mechanical X-Z Gantry Rail System
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.18, metalness: 0.9 });
+      [-CAB_W / 2 + 0.18, CAB_W / 2 - 0.18].forEach(rx => {
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, CAB_D - 0.2, 10), chromeMat);
+        rail.rotation.x = Math.PI / 2;
+        rail.position.set(rx, CAB_H - 0.25, 0);
+        cabinetGroup.add(rail);
+      });
+
+      const bridgeBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, CAB_W - 0.3, 10), chromeMat);
+      bridgeBeam.rotation.z = Math.PI / 2;
+      bridgeBeam.position.set(0, CAB_H - 0.25, game.claw.z);
+      cabinetGroup.add(bridgeBeam);
+
+      const trolley = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.22, 0.38),
+        new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.25, metalness: 0.5 })
+      );
+      cabinetGroup.add(trolley);
+
+      const cable = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 1, 8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+      );
+      cabinetGroup.add(cable);
+
+      // Articulated 3-Prong Mechanical Claw Assembly (Geometrically Accurate, Zero Clipping)
+      const clawPivot = new THREE.Group();
+      cabinetGroup.add(clawPivot);
+
+      function applyCabinetTheme(key) {
+        const t = CABINET_THEMES[key] || CABINET_THEMES.sakura;
+        game.theme = key;
+        scene.background.setHex(t.bg);
+        scene.fog.color.setHex(t.fog);
+        frameMat.color.setHex(t.frame);
+        trimMat.color.setHex(t.trim);
+        ledMat.color.setHex(t.led);
+        pinkRim.color.setHex(t.rim1);
+        cyanRim.color.setHex(t.rim2);
+        bokehMat.color.setHex(t.bokeh);
+
+        // Redraw checkered turf texture
+        const tc = TEX.turf.image;
+        const tctx = tc.getContext('2d');
+        tctx.fillStyle = t.turfA;
+        tctx.fillRect(0, 0, 256, 256);
+        tctx.fillStyle = t.turfB;
+        for (let y = 0; y < 256; y += 32) {
+          for (let x = 0; x < 256; x += 32) {
+            if (((x + y) / 32) % 2 === 0) tctx.fillRect(x, y, 32, 32);
+          }
+        }
+        TEX.turf.needsUpdate = true;
+
+        // Redraw marquee banner
+        const mc = TEX.marquee.image;
+        const mctx = mc.getContext('2d');
+        const g = mctx.createLinearGradient(0, 0, 512, 0);
+        g.addColorStop(0, t.marqueeA); g.addColorStop(0.5, t.marqueeB); g.addColorStop(1, t.marqueeC);
+        mctx.fillStyle = g; mctx.fillRect(0, 0, 512, 96);
+        mctx.strokeStyle = '#fde047'; mctx.lineWidth = 6; mctx.strokeRect(4, 4, 504, 88);
+        mctx.fillStyle = '#ffffff';
+        mctx.font = '900 32px Inter, sans-serif';
+        mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+        mctx.fillText('SNACK CATCHER 3D • おやつクレーン', 256, 50);
+        TEX.marquee.needsUpdate = true;
+      }
+
+      // Brushed steel & neon-accented cylinder hub at y = 0
+      const clawHub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.19, 0.15, 0.26, 20),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.22 })
+      );
+      clawPivot.add(clawHub);
+
+      const hubRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.175, 0.022, 10, 24),
+        new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+      );
+      hubRing.rotation.x = Math.PI / 2;
+      hubRing.position.y = -0.05;
+      clawPivot.add(hubRing);
+
+      // Helper to build a clean strut between two 3D points in local space
+      function makeStrut(p1, p2, radius, mat) {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 10), mat);
+        mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        mesh.castShadow = true;
+        return mesh;
+      }
+
+      const prongPivots = [];
+      const siliconeMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.65, metalness: 0.08 });
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.6, roughness: 0.25 });
+
+      for (let i = 0; i < 3; i++) {
+        const holder = new THREE.Group();
+        holder.rotation.y = (i / 3) * Math.PI * 2;
+        clawPivot.add(holder);
+
+        // Each prong pivot sits at radius 0.18, y = -0.14 in its local +X radial plane
+        const pPivot = new THREE.Group();
+        pPivot.position.set(0.18, -0.14, 0);
+        holder.add(pPivot);
+
+        const p0 = new THREE.Vector3(0, 0, 0);
+        const pKnee = new THREE.Vector3(0.35, -0.34, 0);
+        const pTip = new THREE.Vector3(0.15, -0.78, 0);
+
+        pPivot.add(makeStrut(p0, pKnee, 0.026, chromeMat));
+        pPivot.add(makeStrut(pKnee, pTip, 0.022, chromeMat));
+
+        // Knee pin cylinder
+        const kneePin = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.06, 12), pinMat);
+        kneePin.rotation.x = Math.PI / 2;
+        kneePin.position.copy(pKnee);
+        pPivot.add(kneePin);
+
+        // Pink silicone grip tip
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), siliconeMat);
+        tip.position.copy(pTip);
+        pPivot.add(tip);
+
+        prongPivots.push(pPivot);
+      }
+
+      // =========================================================
+      // 7. SPAWN 13 REALISTIC 3D SNACKS + RARE GOLDEN GACHAPON
+      // =========================================================
+      function clearItems() {
+        game.items.forEach(it => cabinetGroup.remove(it.mesh));
+        game.items = [];
+        game.gachaponCores = [];
+      }
+
+      function restockPile() {
+        clearItems();
+        const ids = [
+          'takoyaki', 'milktea', 'buldak', 'bff_fries', 'potato_corner', 'mcflurry',
+          'mcflurry', 'potato_corner', 'bff_fries', 'buldak', 'milktea', 'takoyaki',
+          'golden_gachapon'
+        ];
+        // Safe deck slots avoiding the front-left prize chute
+        const spots = [
+          [-0.25, 0.95], [0.55, 0.92], [1.35, 0.88],
+          [-0.15, 0.15], [0.68, 0.12], [1.42, 0.15],
+          [-1.35, -0.65], [-0.45, -0.72], [0.42, -0.75], [1.35, -0.68],
+          [0.15, -0.22], [1.02, -0.25],
+          [0.62, -0.45] // Rare Golden Gachapon tucked in the pile
+        ];
+
+        ids.forEach((id, idx) => {
+          const def = SNACKS.find(s => s.id === id);
+          const mesh = buildFoodMesh(id);
+          if (mesh.userData.coreMesh) game.gachaponCores.push(mesh.userData.coreMesh);
+          const [sx, sz] = spots[idx];
+          const x = sx + (Math.random() - 0.5) * 0.16;
+          const z = sz + (Math.random() - 0.5) * 0.16;
+          const y = idx >= 10 ? 0.82 : 0.02; // Stack upper items slightly higher for pile depth
+          mesh.position.set(x, y, z);
+          mesh.rotation.set((Math.random() - 0.5) * 0.14, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.14);
+          cabinetGroup.add(mesh);
+
+          game.items.push({
+            def, mesh,
+            x, y, z,
+            vx: 0, vy: 0, vz: 0,
+            rotY: mesh.rotation.y,
+            tiltX: mesh.rotation.x,
+            tiltZ: mesh.rotation.z,
+            held: false,
+            won: false
+          });
+        });
+      }
+
+      // =========================================================
+      // 8. FLOATING BADGES & CONFETTI FX OVERLAY
+      // =========================================================
+      const fxCanvas = document.getElementById('fxCanvas');
+      const fxCtx = fxCanvas.getContext('2d');
+
+      function showFloatBadge(text, color = '#fde047') {
+        const el = document.createElement('div');
+        el.className = 'float-badge px-3 py-1 rounded-full bg-black/75 border border-white/20 font-cute font-bold text-xs sm:text-sm shadow-lg whitespace-nowrap';
+        el.style.left = '50%';
+        el.style.top = '42%';
+        el.style.color = color;
+        el.textContent = text;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1250);
+      }
+
+      function burstConfetti(isCoin = false) {
+        const w = fxCanvas.width || window.innerWidth;
+        const h = fxCanvas.height || window.innerHeight;
+        const colors = isCoin
+          ? ['#fde047', '#f59e0b', '#fbbf24', '#fef08a', '#f472b6']
+          : ['#ec4899', '#38bdf8', '#fde047', '#a855f7', '#34d399', '#fb7185'];
+        const count = isCoin ? 45 : 75;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 120 + Math.random() * 280;
+          game.confetti.push({
+            x: w * 0.5,
+            y: h * 0.45,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 140,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 10,
+            color: colors[i % colors.length],
+            life: 1.4 + Math.random() * 0.9,
+            maxLife: 2.3
+          });
+        }
+      }
+
+      function stepConfetti(dt) {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = game.confetti.length - 1; i >= 0; i--) {
+          const p = game.confetti[i];
+          p.vy += 460 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+          p.life -= dt;
+          if (p.life <= 0) {
+            game.confetti.splice(i, 1);
+            continue;
+          }
+          fxCtx.save();
+          fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.6));
+          fxCtx.translate(p.x, p.y);
+          fxCtx.rotate(p.rot);
+          fxCtx.fillStyle = p.color;
+          fxCtx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
+          fxCtx.restore();
+        }
+      }
+
+      // =========================================================
+      // 9. 3D CLAW PHYSICS, 10s TIMER & HARDER REAL-ARCADE LOOP
+      // =========================================================
+      function setPhaseText() {
+        // Bottom status pill removed for an unobstructed 3D cabinet view
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById('hudTimer');
+        if (!el) return;
+        const t = Math.max(0, game.turnTimer);
+        el.textContent = `${t.toFixed(1)}s`;
+        el.classList.remove('warn', 'danger');
+        if (game.claw.phase === 'ACTIVE_AIM') {
+          if (t <= 3.0) el.classList.add('danger');
+          else if (t <= 5.0) el.classList.add('warn');
+        }
+      }
+
+      function updateHUD() {
+        document.getElementById('hdrNickname').textContent = game.nickname;
+        document.getElementById('welcomeNickname').textContent = game.nickname;
+        document.getElementById('welcomeCoinCount').textContent = game.coins;
+        document.getElementById('hudCoins').textContent = game.coins;
+        document.getElementById('hudShelfCount').textContent = `${game.unlockedIds.size}/${SNACKS.length}`;
+        const totalVouchers = Object.values(game.wonCounts).reduce((a, b) => a + b, 0);
+        document.getElementById('hudVoucherCount').textContent = totalVouchers;
+        document.getElementById('codesUsedCount').textContent = `${game.redeemedCodes.size} / ${VALID_CODES.length}`;
+
+        const nudgeBadge = document.getElementById('nudgeBadge');
+        const btnNudge = document.getElementById('btnNudge');
+        if (nudgeBadge && btnNudge) {
+          nudgeBadge.textContent = game.nudgesLeft;
+          btnNudge.style.opacity = game.nudgesLeft > 0 ? '1' : '0.45';
+        }
+      }
+
+      function setDropButtonMode(isStop) {
+        const btn = document.getElementById('btnDrop');
+        const lbl = document.getElementById('dropBtnLabel');
+        if (!btn || !lbl) return;
+        btn.classList.toggle('stop-mode', isStop);
+        lbl.textContent = isStop ? 'STOP!' : 'DROP';
+      }
+
+      function isOverChute(x, z, pad = 0) {
+        return (
+          x < CHUTE_X + 0.56 + pad &&
+          x > CHUTE_X - 0.58 - pad &&
+          z > CHUTE_Z - 0.52 - pad &&
+          z < CHUTE_Z + 0.54 + pad
+        );
+      }
+
+      function spendCoinAndStartAim() {
+        if (game.coins <= 0) {
+          sfx.btnBeep();
+          openCodeModal();
+          return false;
+        }
+        game.coins--;
+        game.nudgesLeft = 1;
+        game.turnTimer = 10.0;
+        game.lastBeepSec = 4;
+        game.claw.phase = 'ACTIVE_AIM';
+        saveState();
+        updateHUD();
+        updateTimerUI();
+        sfx.coinClink();
+        showFloatBadge('-1 🪙 • 10s GO!', '#fde047');
+        return true;
+      }
+
+      function triggerCabinetNudge() {
+        sfx.init();
+        if (game.nudgesLeft <= 0) {
+          sfx.errorTone ? sfx.errorTone() : sfx.slipSwoosh();
+          showFloatBadge('No Shake Left on This Coin!', '#fb7185');
+          return;
+        }
+        game.nudgesLeft = 0;
+        game.nudgeShake = 0.42;
+        updateHUD();
+        sfx.glassNudge();
+        showFloatBadge('CABINET GLASS SHAKE! 🫨', '#fde047');
+
+        // Impart a realistic physical jolt toward the front-left chute & upward pop
+        game.items.forEach(it => {
+          if (it.won || it.held) return;
+          it.vx += -0.55 + (Math.random() - 0.5) * 0.75;
+          it.vz += 0.45 + (Math.random() - 0.5) * 0.75;
+          it.vy += 1.35 + Math.random() * 0.45;
+          it.tiltX += (Math.random() - 0.5) * 0.25;
+          it.tiltZ += (Math.random() - 0.5) * 0.25;
+        });
+      }
+
+      function triggerDrop(isAuto = false) {
+        sfx.init();
+        const c = game.claw;
+
+        // REAL UFO CATCHER SECOND-TAP STOP MECHANIC
+        if (c.phase === 'DROPPING' && !isAuto) {
+          if (c.dropElapsed < 0.16) return; // Prevent accidental instantaneous double-tap
+          c.phase = 'CLOSING';
+          c.timer = 0.44;
+          sfx.setServo(false);
+          setDropButtonMode(false);
+          const rimCatch = evaluateClawGrab(true);
+          if (!rimCatch) {
+            sfx.clampSnap();
+            showFloatBadge('MID-AIR STOP! 🛑', '#fde047');
+          }
+          return;
+        }
+
+        if (c.phase === 'READY') {
+          if (!spendCoinAndStartAim()) return;
+        }
+        if (c.phase !== 'ACTIVE_AIM') return;
+
+        c.phase = 'DROPPING';
+        c.dropElapsed = 0;
+        c.vx = 0;
+        c.vz = 0;
+        c.open = 0.62;
+        c.grabbed = null;
+        c.slipping = false;
+        c.slipProg = 0;
+        c.slipAt = -1;
+        c.liftProg = 0;
+        c.tickAccum = 0;
+        setDropButtonMode(true);
+        sfx.setServo(true, 118);
+
+        if (isAuto) {
+          sfx.timerBeep(true);
+          showFloatBadge("TIME'S UP! AUTO-DROP!", '#fb7185');
+        } else {
+          sfx.btnBeep();
+        }
+      }
+
+      function evaluateClawGrab(isSecondTapStop = false) {
+        const c = game.claw;
+        let best = null;
+        let bestDist = Infinity;
+
+        // Find closest un-won snack beneath the claw tips
+        game.items.forEach(it => {
+          if (it.won || it.y < -0.2) return;
+          const d = Math.hypot(it.x - c.x, it.z - c.z);
+          if (d < bestDist) {
+            bestDist = d;
+            best = it;
+          }
+        });
+
+        if (!best) {
+          c.closedTarget = 0.04;
+          return false;
+        }
+
+        // Check vertical reach: claw tips extend ~0.88 units below c.y
+        const tipWorldY = c.y - 0.88;
+        const itemTopY = best.y + best.def.height;
+        if (tipWorldY > itemTopY + 0.18) {
+          // Stopped too high in empty air above the snack!
+          c.closedTarget = 0.04;
+          return false;
+        }
+
+        const r = best.def.radius;
+        // Harder real-arcade sweet spot: must align closely over center of mass
+        const catchRadius = r * 0.56;
+        const nudgeRadius = r * 1.08;
+
+        if (bestDist <= catchRadius) {
+          // Skillful Second-Tap Rim Catch check on tall items!
+          const isRimCatch = isSecondTapStop && best.def.height >= 0.52 && Math.abs(tipWorldY - (itemTopY - 0.16)) <= 0.24;
+
+          const accuracy = Math.max(0, 1 - bestDist / catchRadius); // 0..1
+          const slick = best.def.slickness; // 0.72..0.94
+          const rimBonus = isRimCatch ? 0.26 : 0;
+          const slipChance = Math.min(0.86, Math.max(0.10, slick * 0.78 - accuracy * 0.54 - rimBonus));
+
+          best.held = true;
+          best.vx = 0;
+          best.vy = 0;
+          best.vz = 0;
+          c.grabbed = best;
+          c.gripScore = accuracy;
+
+          // Keep closed prong tips hugging outside the snack perimeter (prevents clipping)
+          const rTarget = Math.max(0.32, best.def.radius * 0.96);
+          c.closedTarget = Math.max(0.08, Math.min(0.34, Math.asin(Math.min(0.95, (rTarget - 0.30) / 0.78))));
+
+          // Anchor strictly in the lower grasp pocket below the hub
+          const pocketY = -0.95;
+          c.grabLocalOffset.set((best.x - c.x) * 0.25, pocketY, (best.z - c.z) * 0.25);
+
+          if (Math.random() < slipChance) {
+            c.slipAt = 0.35 + Math.random() * 0.52;
+          } else {
+            c.slipAt = -1;
+          }
+          sfx.clampSnap();
+          if (isRimCatch) {
+            showFloatBadge('PRO RIM CATCH! ✨', '#34d399');
+            return true;
+          }
+          return false;
+        } else if (bestDist <= nudgeRadius) {
+          const dx = best.x - c.x;
+          const dz = best.z - c.z;
+          const len = Math.max(0.01, Math.hypot(dx, dz));
+          const push = 1.35 * (1 - (bestDist - catchRadius) / (nudgeRadius - catchRadius));
+          best.vx += (dx / len) * push;
+          best.vz += (dz / len) * push;
+          best.vy += 0.85;
+          best.tiltX += (Math.random() - 0.5) * 0.22;
+          best.tiltZ += (Math.random() - 0.5) * 0.22;
+          c.closedTarget = 0.05;
+          sfx.thud();
+          showFloatBadge('OFF-CENTER NUDGE!', '#38bdf8');
+        } else {
+          c.closedTarget = 0.04;
+        }
+        return false;
+      }
+
+      function releaseGrabbedSnack(slipped = false) {
+        const c = game.claw;
+        const it = c.grabbed;
+        if (!it) return;
+
+        // Convert final world position so it drops smoothly from the claw pocket
+        const worldPos = c.grabLocalOffset.clone();
+        clawPivot.localToWorld(worldPos);
+        it.x = worldPos.x;
+        it.y = Math.max(0.05, worldPos.y);
+        it.z = worldPos.z;
+        it.vx = (Math.random() - 0.5) * (slipped ? 0.65 : 0.12);
+        it.vy = slipped ? -1.4 : -0.3;
+        it.vz = (Math.random() - 0.5) * (slipped ? 0.65 : 0.12);
+        it.held = false;
+        c.grabbed = null;
+        c.slipping = false;
+        c.slipProg = 0;
+
+        if (slipped) {
+          sfx.slipSwoosh();
+          showFloatBadge('SLIP!! 💦', '#f472b6');
+        }
+      }
+
+      function handleSnackWon(item) {
+        if (item.won) return;
+        item.won = true;
+        cabinetGroup.remove(item.mesh);
+
+        const def = item.def;
+        game.unlockedIds.add(def.id);
+        game.wonCounts[def.id] = (game.wonCounts[def.id] || 0) + 1;
+        saveState();
+        updateHUD();
+
+        sfx.winFanfare();
+        burstConfetti(false);
+        openWinModal(def);
+
+        // Auto-restock if cabinet gets low
+        const remaining = game.items.filter(i => !i.won).length;
+        if (remaining <= 2) {
+          setTimeout(() => {
+            restockPile();
+            showFloatBadge('Fresh Snacks Restocked! ✨', '#38bdf8');
+          }, 1200);
+        }
+      }
+
+      // Reusable scratch vectors for zero-GC 60 FPS loop
+      const _camForward = new THREE.Vector3();
+      const _camRight = new THREE.Vector3();
+      const _heldLocalPos = new THREE.Vector3();
+
+      function stepClawAndPhysics(dt, now) {
+        const c = game.claw;
+        const speed = 2.05;
+
+        // 1. Gather camera-relative movement vector (D-Pad + Keyboard)
+        let ix = game.input.x + (game.keys.right ? 1 : 0) - (game.keys.left ? 1 : 0);
+        let iz = game.input.z + (game.keys.down ? 1 : 0) - (game.keys.up ? 1 : 0);
+        const mag = Math.hypot(ix, iz);
+        if (mag > 1) { ix /= mag; iz /= mag; }
+
+        // Start a 10s coin turn as soon as player moves from READY
+        if (c.phase === 'READY' && mag > 0.05) {
+          if (!spendCoinAndStartAim()) {
+            ix = 0; iz = 0;
+          }
+        }
+
+        // Convert screen-space input into horizontal world XZ using current camera orientation
+        camera.getWorldDirection(_camForward);
+        _camForward.y = 0;
+        if (_camForward.lengthSq() < 0.0001) _camForward.set(0, 0, -1);
+        _camForward.normalize();
+        _camRight.set(-_camForward.z, 0, _camForward.x);
+
+        const moveX = _camRight.x * ix - _camForward.x * iz;
+        const moveZ = _camRight.z * ix - _camForward.z * iz;
+
+        // 2. Claw State Machine
+        const themeLed = (CABINET_THEMES[game.theme] || CABINET_THEMES.sakura).led;
+        if (c.phase === 'READY') {
+          c.vx *= Math.pow(0.05, dt);
+          c.vz *= Math.pow(0.05, dt);
+          c.open += (0.56 - c.open) * Math.min(1, dt * 6);
+          sfx.setServo(false);
+          ledMat.color.setHex(themeLed);
+        } else if (c.phase === 'ACTIVE_AIM') {
+          // 10-second countdown timer
+          game.turnTimer -= dt;
+          const ceilSec = Math.ceil(game.turnTimer);
+          if (game.turnTimer <= 3.0 && ceilSec < game.lastBeepSec && ceilSec > 0) {
+            game.lastBeepSec = ceilSec;
+            sfx.timerBeep(true);
+          } else if (game.turnTimer <= 5.0 && ceilSec < game.lastBeepSec && ceilSec > 3) {
+            game.lastBeepSec = ceilSec;
+            sfx.timerBeep(false);
+          }
+          updateTimerUI();
+
+          if (game.turnTimer <= 0) {
+            game.turnTimer = 0;
+            updateTimerUI();
+            triggerDrop(true);
+          } else {
+            // Smooth arcade acceleration & slight coasting inertia (harder to stop on a dime!)
+            const targetVx = moveX * speed;
+            const targetVz = moveZ * speed;
+            const accel = mag > 0.05 ? 5.2 : 3.8;
+            c.vx += (targetVx - c.vx) * Math.min(1, dt * accel);
+            c.vz += (targetVz - c.vz) * Math.min(1, dt * accel);
+
+            const prevVx = c.vx, prevVz = c.vz;
+            c.x = Math.max(-1.55, Math.min(1.55, c.x + c.vx * dt));
+            c.z = Math.max(-1.12, Math.min(1.12, c.z + c.vz * dt));
+
+            // Induce realistic pendulum sway from gantry acceleration
+            c.velAX += ((targetVz - prevVz) * 0.24) * dt;
+            c.velAZ -= ((targetVx - prevVx) * 0.24) * dt;
+
+            const moving = Math.hypot(c.vx, c.vz) > 0.14;
+            sfx.setServo(moving, 148 + Math.hypot(c.vx, c.vz) * 18);
+            ledMat.color.setHex(game.turnTimer <= 3.0 ? 0xf43f5e : themeLed);
+          }
+        } else if (c.phase === 'DROPPING') {
+          c.dropElapsed += dt;
+          // Determine drop floor (avoid hitting the acrylic guard wall)
+          let targetFloor = 0.96;
+          game.items.forEach(it => {
+            if (it.won) return;
+            const d = Math.hypot(it.x - c.x, it.z - c.z);
+            if (d < it.def.radius * 0.92) {
+              targetFloor = Math.max(targetFloor, it.y + it.def.height + 0.58);
+            }
+          });
+          // Stay slightly above chute acrylic guard if hovering directly on its edge
+          const nearGuard =
+            (Math.abs(c.x - (CHUTE_X + 0.59)) < 0.25 && c.z > CHUTE_Z - 0.65) ||
+            (Math.abs(c.z - (CHUTE_Z - 0.54)) < 0.25 && c.x < CHUTE_X + 0.7);
+          if (nearGuard) targetFloor = Math.max(targetFloor, 1.48);
+
+          c.y -= 2.25 * dt;
+          c.open += (0.64 - c.open) * Math.min(1, dt * 8);
+          ledMat.color.setHex(0xfbbf24);
+
+          if (c.y <= targetFloor) {
+            c.y = targetFloor;
+            c.phase = 'CLOSING';
+            c.timer = 0.44;
+            setDropButtonMode(false);
+            sfx.setServo(false);
+            evaluateClawGrab(false);
+          }
+        } else if (c.phase === 'CLOSING') {
+          c.open += (c.closedTarget - c.open) * Math.min(1, dt * 10);
+          c.timer -= dt;
+          ledMat.color.setHex(0xec4899);
+          if (c.timer <= 0) {
+            c.phase = 'LIFTING';
+            c.liftProg = 0;
+            sfx.setServo(true, 165);
+          }
+        } else if (c.phase === 'LIFTING') {
+          c.y += 1.45 * dt;
+          c.liftProg = Math.min(1, (c.y - 0.96) / (c.topY - 0.96));
+          ledMat.color.setHex(0xf472b6);
+
+          if (c.grabbed) {
+            // Heartbeat pulse & subtle shudder when carrying a prize
+            c.tickAccum += dt;
+            if (c.tickAccum >= 0.28) {
+              c.tickAccum = 0;
+              sfx.heartbeat(c.slipAt > 0);
+            }
+            if (c.slipAt > 0 && !c.slipping && c.liftProg >= c.slipAt) {
+              c.slipping = true;
+              c.slipProg = 0;
+            }
+          }
+
+          if (c.y >= c.topY) {
+            c.y = c.topY;
+            c.phase = 'RETURNING';
+            sfx.setServo(true, 152);
+          }
+        } else if (c.phase === 'RETURNING') {
+          const dx = CHUTE_X - c.x;
+          const dz = CHUTE_Z - c.z;
+          const dist = Math.hypot(dx, dz);
+          const retSpeed = 1.85;
+
+          if (dist > 0.05) {
+            const step = Math.min(dist, retSpeed * dt);
+            c.x += (dx / dist) * step;
+            c.z += (dz / dist) * step;
+            c.velAX += (dz / dist) * 0.14 * dt;
+            c.velAZ -= (dx / dist) * 0.14 * dt;
+
+            // Extra tension: late slip risk during transit over the pile!
+            if (c.grabbed && !c.slipping && c.slipAt > 0.72 && dist < 1.5 && dist > 0.75) {
+              c.slipping = true;
+              c.slipProg = 0;
+            }
+          } else {
+            c.x = CHUTE_X;
+            c.z = CHUTE_Z;
+            c.phase = 'RELEASING';
+            c.timer = 0.65;
+            sfx.setServo(false);
+            releaseGrabbedSnack(false);
+          }
+        } else if (c.phase === 'RELEASING') {
+          c.open += (0.62 - c.open) * Math.min(1, dt * 8);
+          c.timer -= dt;
+          if (c.timer <= 0) {
+            c.phase = 'READY';
+            game.turnTimer = 10.0;
+            game.lastBeepSec = 4;
+            updateTimerUI();
+            ledMat.color.setHex(themeLed);
+          }
+        }
+
+        // Handle smooth downward slide animation when a snack slips out of the prongs
+        if (c.grabbed && c.slipping) {
+          c.slipProg += dt * 3.2;
+          c.grabLocalOffset.y -= dt * 0.55;
+          c.open += (0.34 - c.open) * Math.min(1, dt * 8);
+          if (c.slipProg >= 1) {
+            releaseGrabbedSnack(true);
+          }
+        }
+
+        // 3. Pendulum Spring Dynamics for Claw Swing
+        const springK = 22;
+        const damp = 4.2;
+        c.velAX += (-springK * c.angleX - damp * c.velAX) * dt;
+        c.velAZ += (-springK * c.angleZ - damp * c.velAZ) * dt;
+        c.angleX = Math.max(-0.24, Math.min(0.24, c.angleX + c.velAX * dt));
+        c.angleZ = Math.max(-0.24, Math.min(0.24, c.angleZ + c.velAZ * dt));
+
+        // 4. Sync 3D Mechanical Gantry, Cable, Claw Hub & Prongs
+        const railY = CAB_H - 0.25;
+        bridgeBeam.position.z = c.z;
+        trolley.position.set(c.x, railY, c.z);
+
+        const cableLen = Math.max(0.1, railY - c.y);
+        cable.scale.set(1, cableLen, 1);
+        cable.position.set(c.x, c.y + cableLen * 0.5, c.z);
+
+        clawPivot.position.set(c.x, c.y, c.z);
+        clawPivot.rotation.set(c.angleX, 0, c.angleZ);
+        clawPivot.updateMatrixWorld(true);
+
+        prongPivots.forEach(p => {
+          p.rotation.z = c.open;
+        });
+
+        // 5. Update Held Snack Transform (Zero Gravity/Repulsion While Held)
+        if (c.grabbed) {
+          const it = c.grabbed;
+          const jitter = c.slipping ? Math.sin(now * 58) * 0.032 : (c.slipAt > 0 ? Math.sin(now * 34) * 0.01 : 0);
+          _heldLocalPos.set(
+            c.grabLocalOffset.x + jitter,
+            c.grabLocalOffset.y,
+            c.grabLocalOffset.z
+          );
+          clawPivot.localToWorld(_heldLocalPos);
+          it.x = _heldLocalPos.x;
+          it.y = _heldLocalPos.y;
+          it.z = _heldLocalPos.z;
+          it.mesh.position.set(it.x, it.y, it.z);
+          it.mesh.rotation.set(c.angleX * 0.9, it.rotY, c.angleZ * 0.9 + jitter * 2);
+        }
+
+        // 6. Rigid-Body Deck Gravity, Wall Bounce & Chute Win Detection for Free Snacks
+        const gravity = -9.8;
+        const minX = -CAB_W / 2 + 0.34, maxX = CAB_W / 2 - 0.34;
+        const minZ = -CAB_D / 2 + 0.34, maxZ = CAB_D / 2 - 0.34;
+
+        for (let i = 0; i < game.items.length; i++) {
+          const it = game.items[i];
+          if (it.won || it.held) continue;
+
+          it.vy += gravity * dt;
+          it.x += it.vx * dt;
+          it.y += it.vy * dt;
+          it.z += it.vz * dt;
+
+          // Friction on deck
+          const drag = it.y <= 0.04 ? Math.pow(0.06, dt) : Math.pow(0.6, dt);
+          it.vx *= drag;
+          it.vz *= drag;
+
+          // Check if snack is over the open front-left prize chute hole
+          const inChute = isOverChute(it.x, it.z, -0.08);
+          if (inChute) {
+            if (it.y < -0.55) {
+              handleSnackWon(it);
+              continue;
+            }
+          } else {
+            // Solid deck floor at Y = 0
+            if (it.y < 0) {
+              if (it.vy < -1.8) sfx.thud();
+              it.y = 0;
+              it.vy = Math.abs(it.vy) > 1.2 ? -it.vy * 0.18 : 0;
+              it.tiltX *= Math.pow(0.15, dt);
+              it.tiltZ *= Math.pow(0.15, dt);
+            }
+
+            // Acrylic Chute Guard Walls (only blocks snacks below guard height 0.72)
+            if (it.y < 0.70) {
+              const gx = CHUTE_X + 0.59;
+              const gz = CHUTE_Z - 0.54;
+              if (it.z > gz - it.def.radius * 0.5 && it.x < gx + it.def.radius && it.x > gx - 0.15) {
+                it.x = gx + it.def.radius;
+                it.vx = Math.abs(it.vx) * 0.4;
+              }
+              if (it.x < gx + it.def.radius * 0.5 && it.z > gz - it.def.radius && it.z < gz + 0.15) {
+                it.z = gz - it.def.radius;
+                it.vz = -Math.abs(it.vz) * 0.4;
+              }
+            }
+          }
+
+          // Cabinet outer glass wall containment
+          if (it.x < minX) { it.x = minX; it.vx = Math.abs(it.vx) * 0.4; }
+          if (it.x > maxX) { it.x = maxX; it.vx = -Math.abs(it.vx) * 0.4; }
+          if (it.z < minZ) { it.z = minZ; it.vz = Math.abs(it.vz) * 0.4; }
+          if (it.z > maxZ) { it.z = maxZ; it.vz = -Math.abs(it.vz) * 0.4; }
+        }
+
+        // Pairwise soft separation so snacks form a natural 3D pile without exploding
+        for (let i = 0; i < game.items.length; i++) {
+          const a = game.items[i];
+          if (a.won || a.held) continue;
+          for (let j = i + 1; j < game.items.length; j++) {
+            const b = game.items[j];
+            if (b.won || b.held) continue;
+            const dx = b.x - a.x;
+            const dz = b.z - a.z;
+            const dy = Math.abs(b.y - a.y);
+            const minD = (a.def.radius + b.def.radius) * 0.88;
+            const dist = Math.hypot(dx, dz);
+            if (dist < minD && dy < Math.min(a.def.height, b.def.height) * 0.85) {
+              const nx = dist > 0.001 ? dx / dist : 1;
+              const nz = dist > 0.001 ? dz / dist : 0;
+              const push = (minD - dist) * 0.42;
+              a.x -= nx * push;
+              a.z -= nz * push;
+              b.x += nx * push;
+              b.z += nz * push;
+            }
+          }
+        }
+
+        // Sync free snack Three.js meshes
+        for (let i = 0; i < game.items.length; i++) {
+          const it = game.items[i];
+          if (it.won || it.held) continue;
+          it.mesh.position.set(it.x, it.y, it.z);
+          it.mesh.rotation.set(it.tiltX, it.rotY, it.tiltZ);
+        }
+      }
+
+      // =========================================================
+      // 10. INTERACTIVE CAMERA PRESETS (FRONT / SIDE / CORNER) & PEEK
+      // =========================================================
+      const CAM_PRESETS = {
+        front:  { radius: 6.15, yaw: 0.0,   pitch: 0.25 },
+        side:   { radius: 6.05, yaw: 1.46,  pitch: 0.22 },
+        corner: { radius: 6.25, yaw: 0.72,  pitch: 0.30 }
+      };
+      const camCurrent = { radius: 6.15, yaw: 0.0, pitch: 0.25 };
+      let isPeeking = false;
+      let peekLastX = 0, peekLastY = 0;
+
+      function updateCamera(dt) {
+        const preset = CAM_PRESETS[game.camPreset] || CAM_PRESETS.front;
+        if (!isPeeking) {
+          game.orbitOffset.yaw *= Math.pow(0.08, dt);
+          game.orbitOffset.pitch *= Math.pow(0.08, dt);
+        }
+
+        const targetYaw = preset.yaw + game.orbitOffset.yaw;
+        const targetPitch = Math.max(0.06, Math.min(0.68, preset.pitch + game.orbitOffset.pitch));
+
+        camCurrent.radius += (preset.radius - camCurrent.radius) * Math.min(1, dt * 7);
+        camCurrent.yaw += (targetYaw - camCurrent.yaw) * Math.min(1, dt * 8);
+        camCurrent.pitch += (targetPitch - camCurrent.pitch) * Math.min(1, dt * 8);
+
+        const lookY = 1.38;
+        const horiz = Math.cos(camCurrent.pitch) * camCurrent.radius;
+        camera.position.set(
+          Math.sin(camCurrent.yaw) * horiz,
+          lookY + Math.sin(camCurrent.pitch) * camCurrent.radius,
+          Math.cos(camCurrent.yaw) * horiz
+        );
+        camera.lookAt(0, lookY, 0);
+      }
+
+      document.querySelectorAll('[data-cam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.init();
+          sfx.btnBeep();
+          game.camPreset = btn.dataset.cam;
+          game.orbitOffset.yaw = 0;
+          game.orbitOffset.pitch = 0;
+          document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      // Drag glass viewport to peek around the 3D cabinet
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        sfx.init();
+        isPeeking = true;
+        peekLastX = e.clientX;
+        peekLastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!isPeeking) return;
+        const dx = e.clientX - peekLastX;
+        const dy = e.clientY - peekLastY;
+        peekLastX = e.clientX;
+        peekLastY = e.clientY;
+        game.orbitOffset.yaw = Math.max(-0.85, Math.min(0.85, game.orbitOffset.yaw - dx * 0.0055));
+        game.orbitOffset.pitch = Math.max(-0.18, Math.min(0.32, game.orbitOffset.pitch + dy * 0.004));
+      });
+      window.addEventListener('pointerup', () => { isPeeking = false; });
+      window.addEventListener('pointercancel', () => { isPeeking = false; });
+
+      // =========================================================
+      // 11. MODALS: COIN CODES, WIN CARD, PRIZE SHELF, VOUCHERS, EDIT
+      // =========================================================
+      const codeModal = document.getElementById('codeModal');
+      const codeInput = document.getElementById('codeInput');
+      const codeFeedback = document.getElementById('codeFeedback');
+
+      function openCodeModal() {
+        codeInput.value = '';
+        codeFeedback.textContent = '';
+        updateHUD();
+        codeModal.classList.remove('hidden');
+        setTimeout(() => codeInput.focus(), 80);
+      }
+
+      function redeemCode() {
+        sfx.init();
+        const raw = codeInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!raw) {
+          codeFeedback.className = 'min-h-[18px] text-xs font-bold text-amber-300';
+          codeFeedback.textContent = 'Please enter a secret 5-coin code!';
+          return;
+        }
+        const canonical = NORMALIZED_CODES.get(raw);
+        if (!canonical) {
+          sfx.slipSwoosh();
+          codeFeedback.className = 'min-h-[18px] text-xs font-bold text-rose-400';
+          codeFeedback.textContent = 'Invalid code! Double-check with your boyfriend 💌';
+          return;
+        }
+        if (game.redeemedCodes.has(canonical)) {
+          sfx.slipSwoosh();
+          codeFeedback.className = 'min-h-[18px] text-xs font-bold text-amber-300';
+          codeFeedback.textContent = 'Code already used! Ask him for a fresh one 💕';
+          return;
+        }
+
+        game.redeemedCodes.add(canonical);
+        game.coins += 5;
+        saveState();
+        updateHUD();
+        sfx.codeUnlock();
+        burstConfetti(true);
+        codeFeedback.className = 'min-h-[18px] text-xs font-bold text-emerald-300';
+        codeFeedback.textContent = `Unlocked ${canonical}! +5 Coins added 🪙✨`;
+        showFloatBadge('+5 COINS UNLOCKED! 🪙', '#fde047');
+        setTimeout(() => codeModal.classList.add('hidden'), 950);
+      }
+
+      function openWinModal(def) {
+        document.getElementById('winEmoji').textContent = def.emoji;
+        document.getElementById('winTitle').textContent = def.name;
+        document.getElementById('winVoucher').textContent = def.reward;
+        document.getElementById('winNote').textContent = def.note;
+        document.getElementById('winModal').classList.remove('hidden');
+      }
+
+      function renderShelfModal() {
+        document.getElementById('shelfOwner').textContent = game.nickname;
+        const grid = document.getElementById('shelfGrid');
+        grid.innerHTML = '';
+        SNACKS.forEach(s => {
+          const unlocked = game.unlockedIds.has(s.id);
+          const count = game.wonCounts[s.id] || 0;
+          const card = document.createElement('button');
+          card.className = `p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 ${
+            unlocked
+              ? (s.isRare
+                  ? 'bg-gradient-to-b from-amber-400/30 to-pink-500/20 border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.35)] cursor-pointer active:scale-95'
+                  : 'bg-gradient-to-b from-pink-500/20 to-amber-500/10 border-pink-400/45 hover:border-pink-300 cursor-pointer active:scale-95')
+              : 'bg-white/[0.04] border-white/10 opacity-55 cursor-default'
+          }`;
+          card.innerHTML = `
+            <div class="text-3xl ${unlocked ? '' : 'grayscale opacity-40'}">${s.emoji}</div>
+            <div class="text-[10px] font-bold ${s.isRare && unlocked ? 'text-amber-200' : 'text-white'} leading-tight">${unlocked ? s.name : (s.isRare ? 'Rare ???' : '???')}</div>
+            <div class="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full ${unlocked ? 'bg-amber-400/20 text-amber-300' : 'bg-white/10 text-slate-400'}">
+              ${unlocked ? `Won ×${count}` : 'Locked'}
+            </div>
+          `;
+          if (unlocked) {
+            card.addEventListener('click', () => {
+              document.getElementById('shelfModal').classList.add('hidden');
+              openWinModal(s);
+            });
+          }
+          grid.appendChild(card);
+        });
+      }
+
+      function renderVoucherModal() {
+        document.getElementById('rcptOwner').textContent = game.nickname;
+        const list = document.getElementById('voucherList');
+        list.innerHTML = '';
+        const wonSnacks = SNACKS.filter(s => (game.wonCounts[s.id] || 0) > 0);
+        if (wonSnacks.length === 0) {
+          list.innerHTML = `
+            <div class="text-center py-8 text-xs text-rose-800/70">
+              No treat vouchers won yet!<br/>Grab a snack from the 3D claw machine to earn real treats 💕
+            </div>
+          `;
+          return;
+        }
+        wonSnacks.forEach(s => {
+          const qty = game.wonCounts[s.id];
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl bg-white border border-pink-200 shadow-sm flex items-start gap-2.5';
+          row.innerHTML = `
+            <div class="text-2xl shrink-0">${s.emoji}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-cute font-bold text-sm text-rose-950 truncate">${s.name}</span>
+                <span class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-black shrink-0">×${qty}</span>
+              </div>
+              <div class="text-[11px] font-bold text-amber-700 mt-0.5">${s.reward}</div>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+      }
+
+      function openEditModal() {
+        document.getElementById('inputNickname').value = game.nickname;
+        const fields = document.getElementById('editFields');
+        fields.innerHTML = '';
+        SNACKS.forEach(s => {
+          const wrap = document.createElement('div');
+          wrap.className = 'p-3 rounded-2xl bg-white/[0.05] border border-white/10 space-y-1.5';
+          wrap.innerHTML = `
+            <div class="font-bold text-pink-200">${s.emoji} ${s.name}</div>
+            <input data-edit-reward="${s.id}" type="text" value="${s.reward.replace(/"/g, '&quot;')}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-amber-200 text-xs focus:outline-none focus:border-pink-400" placeholder="Real-life reward voucher" />
+            <textarea data-edit-note="${s.id}" rows="2" class="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/15 text-slate-100 text-xs focus:outline-none focus:border-pink-400" placeholder="Sweet love note">${s.note}</textarea>
+          `;
+          fields.appendChild(wrap);
+        });
+        document.getElementById('editModal').classList.remove('hidden');
+      }
+
+      // =========================================================
+      // 1-TAP SHAREABLE TOKYO ARCADE VOUCHER RECEIPT PNG GENERATOR
+      // =========================================================
+      function downloadVoucherReceiptPNG() {
+        sfx.init();
+        sfx.btnBeep();
+        const wonSnacks = SNACKS.filter(s => (game.wonCounts[s.id] || 0) > 0);
+        const w = 720;
+        const rowH = 112;
+        const h = Math.max(540, 340 + Math.max(1, wonSnacks.length) * rowH + 170);
+
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+
+        // Outer neon gradient backdrop
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#1e102c');
+        bg.addColorStop(1, '#090714');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Serrated pastel cream thermal receipt paper
+        const px = 44, py = 36, pw = w - 88, ph = h - 72;
+        ctx.fillStyle = '#fff9fb';
+        ctx.beginPath();
+        ctx.moveTo(px, py + 12);
+        for (let x = px; x < px + pw; x += 18) {
+          ctx.lineTo(x + 9, py);
+          ctx.lineTo(x + 18, py + 12);
+        }
+        ctx.lineTo(px + pw, py + ph - 12);
+        for (let x = px + pw; x > px; x -= 18) {
+          ctx.lineTo(x - 9, py + ph);
+          ctx.lineTo(x - 18, py + ph - 12);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Receipt Header Banner
+        ctx.fillStyle = '#ec4899';
+        ctx.font = '800 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('★ TOKYO ARCADE // SNACK CATCHER 3D ★', w / 2, py + 54);
+
+        ctx.fillStyle = '#4c0519';
+        ctx.font = '900 34px Inter, sans-serif';
+        ctx.fillText(`${game.nickname}'s Treat Vouchers`, w / 2, py + 98);
+
+        const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        ctx.fillStyle = '#9f1239';
+        ctx.font = '600 17px Inter, sans-serif';
+        ctx.fillText(`ISSUED: ${dateStr} • REDEEMABLE ANYTIME ❤️`, w / 2, py + 130);
+
+        // Dashed divider
+        ctx.strokeStyle = '#f9a8d4';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(px + 28, py + 156);
+        ctx.lineTo(px + pw - 28, py + 156);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        let curY = py + 184;
+        if (wonSnacks.length === 0) {
+          ctx.fillStyle = '#881337';
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.fillText('No vouchers won yet — go grab a snack! 🕹️', w / 2, curY + 55);
+          curY += 120;
+        } else {
+          wonSnacks.forEach(s => {
+            const qty = game.wonCounts[s.id];
+            ctx.fillStyle = s.isRare ? '#fef3c7' : '#ffffff';
+            ctx.strokeStyle = s.isRare ? '#f59e0b' : '#fbcfe8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(px + 28, curY, pw - 56, 94, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.font = '38px sans-serif';
+            ctx.fillText(s.emoji, px + 46, curY + 58);
+
+            ctx.fillStyle = '#4c0519';
+            ctx.font = '800 22px Inter, sans-serif';
+            ctx.fillText(s.name, px + 102, curY + 38);
+
+            ctx.fillStyle = '#b45309';
+            ctx.font = '700 16px Inter, sans-serif';
+            const shortReward = s.reward.length > 44 ? s.reward.slice(0, 42) + '…' : s.reward;
+            ctx.fillText(shortReward, px + 102, curY + 68);
+
+            // Qty Pill
+            ctx.fillStyle = '#ec4899';
+            ctx.beginPath();
+            ctx.roundRect(px + pw - 106, curY + 26, 62, 36, 18);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 19px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`×${qty}`, px + pw - 75, curY + 50);
+
+            curY += rowH;
+          });
+        }
+
+        // Bottom Dashed Divider & Barcode
+        ctx.strokeStyle = '#f9a8d4';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(px + 28, curY + 12);
+        ctx.lineTo(px + pw - 28, curY + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const totalQty = Object.values(game.wonCounts).reduce((a, b) => a + b, 0);
+        ctx.fillStyle = '#4c0519';
+        ctx.font = '900 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`TOTAL TREAT VOUCHERS: ${totalQty}`, w / 2, curY + 50);
+
+        // Decorative arcade barcode
+        ctx.fillStyle = '#4c0519';
+        let bx = w / 2 - 110;
+        for (let i = 0; i < 34; i++) {
+          const bw = (i % 3 === 0) ? 5 : 2.5;
+          ctx.fillRect(bx, curY + 68, bw, 36);
+          bx += bw + (i % 2 === 0 ? 4 : 3);
+        }
+
+        const link = document.createElement('a');
+        const safeName = (game.nickname || 'love').toLowerCase().replace(/[^a-z0-9]/g, '_');
+        link.download = `snack_vouchers_${safeName}.png`;
+        link.href = c.toDataURL('image/png');
+        link.click();
+        showFloatBadge('Receipt PNG Saved! Send it to him 📸', '#34d399');
+      }
+
+      // =========================================================
+      // 12. CONTROLS BINDINGS (MOBILE D-PAD, KEYBOARD, MODALS)
+      // =========================================================
+      function bindHoldButton(id, dirX, dirZ) {
+        const el = document.getElementById(id);
+        const start = (e) => {
+          e.preventDefault();
+          sfx.init();
+          el.classList.add('active');
+          game.input.x = dirX;
+          game.input.z = dirZ;
+        };
+        const stop = (e) => {
+          if (e) e.preventDefault();
+          el.classList.remove('active');
+          if (game.input.x === dirX && game.input.z === dirZ) {
+            game.input.x = 0;
+            game.input.z = 0;
+          }
+        };
+        el.addEventListener('pointerdown', start);
+        el.addEventListener('pointerup', stop);
+        el.addEventListener('pointerleave', stop);
+        el.addEventListener('pointercancel', stop);
+      }
+
+      bindHoldButton('btnLeft', -1, 0);
+      bindHoldButton('btnRight', 1, 0);
+      bindHoldButton('btnUp', 0, -1);
+      bindHoldButton('btnDown', 0, 1);
+
+      const btnDrop = document.getElementById('btnDrop');
+      btnDrop.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btnDrop.classList.add('pressed');
+        triggerDrop(false);
+      });
+      window.addEventListener('pointerup', () => btnDrop.classList.remove('pressed'));
+
+      document.getElementById('btnRestock').addEventListener('click', () => {
+        sfx.init();
+        if (game.claw.phase !== 'READY' && game.claw.phase !== 'ACTIVE_AIM') return;
+        sfx.btnBeep();
+        restockPile();
+        showFloatBadge('Snacks Shuffled! 🔄', '#38bdf8');
+      });
+
+      document.getElementById('btnNudge').addEventListener('click', triggerCabinetNudge);
+
+      document.getElementById('btnStartPlay').addEventListener('click', () => {
+        sfx.init();
+        sfx.btnBeep();
+        document.getElementById('welcomeModal').classList.add('hidden');
+        if (game.coins <= 0) openCodeModal();
+      });
+
+      // Header & Modal Buttons
+      document.getElementById('btnCoinPill').addEventListener('click', openCodeModal);
+      document.getElementById('btnCloseCodeModal').addEventListener('click', () => codeModal.classList.add('hidden'));
+      document.getElementById('btnRedeemCode').addEventListener('click', redeemCode);
+      codeInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') redeemCode(); });
+
+      document.getElementById('btnClaimWin').addEventListener('click', () => {
+        document.getElementById('winModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnShelf').addEventListener('click', () => {
+        renderShelfModal();
+        document.getElementById('shelfModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseShelf').addEventListener('click', () => document.getElementById('shelfModal').classList.add('hidden'));
+      document.getElementById('btnCloseShelf2').addEventListener('click', () => document.getElementById('shelfModal').classList.add('hidden'));
+
+      document.getElementById('btnVouchers').addEventListener('click', () => {
+        renderVoucherModal();
+        document.getElementById('voucherModal').classList.remove('hidden');
+      });
+      document.getElementById('btnDownloadReceipt').addEventListener('click', downloadVoucherReceiptPNG);
+      document.getElementById('btnCloseVouchers').addEventListener('click', () => document.getElementById('voucherModal').classList.add('hidden'));
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        sfx.init();
+        sfx.btnBeep();
+        const nextIdx = (THEME_ORDER.indexOf(game.theme) + 1) % THEME_ORDER.length;
+        const nextKey = THEME_ORDER[nextIdx];
+        applyCabinetTheme(nextKey);
+        saveState();
+        showFloatBadge(`Theme: ${CABINET_THEMES[nextKey].label} 🎨`, '#f472b6');
+      });
+
+      document.getElementById('btnBgm').addEventListener('click', (e) => {
+        sfx.init();
+        sfx.bgmOn = !sfx.bgmOn;
+        e.currentTarget.style.opacity = sfx.bgmOn ? '1' : '0.45';
+        showFloatBadge(sfx.bgmOn ? 'Arcade Music ON 🎵' : 'Arcade Music OFF', '#38bdf8');
+      });
+
+      document.getElementById('btnEditNotes').addEventListener('click', openEditModal);
+      document.getElementById('btnCloseEdit').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+      document.getElementById('btnSaveEdit').addEventListener('click', () => {
+        const nick = document.getElementById('inputNickname').value.trim();
+        game.nickname = nick || 'My Love';
+        SNACKS.forEach(s => {
+          const rInput = document.querySelector(`[data-edit-reward="${s.id}"]`);
+          const nInput = document.querySelector(`[data-edit-note="${s.id}"]`);
+          if (rInput && rInput.value.trim()) s.reward = rInput.value.trim();
+          if (nInput && nInput.value.trim()) s.note = nInput.value.trim();
+        });
+        saveState();
+        updateHUD();
+        document.getElementById('editModal').classList.add('hidden');
+        showFloatBadge('Love Notes Saved! 💌', '#f472b6');
+      });
+
+      document.getElementById('btnMute').addEventListener('click', (e) => {
+        sfx.init();
+        sfx.muted = !sfx.muted;
+        if (sfx.muted) sfx.setServo(false);
+        e.currentTarget.textContent = sfx.muted ? '🔇' : '🔊';
+      });
+      // Desktop Keyboard Controls (WASD / Arrow Keys + Spacebar + G Nudge)
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') { sfx.init(); game.keys.left = true; }
+        if (k === 'arrowright' || k === 'd') { sfx.init(); game.keys.right = true; }
+        if (k === 'arrowup' || k === 'w') { sfx.init(); game.keys.up = true; }
+        if (k === 'arrowdown' || k === 's') { sfx.init(); game.keys.down = true; }
+        if (k === 'g') { triggerCabinetNudge(); }
+        if (e.code === 'Space') {
+          e.preventDefault();
+          triggerDrop(false);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') game.keys.left = false;
+        if (k === 'arrowright' || k === 'd') game.keys.right = false;
+        if (k === 'arrowup' || k === 'w') game.keys.up = false;
+        if (k === 'arrowdown' || k === 's') game.keys.down = false;
+      });
+
+      // =========================================================
+      // 13. RESPONSIVE RESIZING & 60FPS ANIMATION LOOP
+      // =========================================================
+      function handleResize() {
+        const rect = container.getBoundingClientRect();
+        const w = Math.max(1, rect.width);
+        const h = Math.max(1, rect.height);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+
+        const dpr = window.devicePixelRatio || 1;
+        fxCanvas.width = Math.floor(w * dpr);
+        fxCanvas.height = Math.floor(h * dpr);
+        fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', handleResize);
+
+      let lastTime = 0;
+      function animate(ts) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTime) / 1000));
+        lastTime = ts;
+        const now = ts / 1000;
+
+        // Subtle ambient bokeh drift & spinning Golden Gachapon star core
+        bokehPoints.rotation.y = now * 0.03;
+        for (let i = 0; i < game.gachaponCores.length; i++) {
+          game.gachaponCores[i].rotation.y = now * 2.4;
+          game.gachaponCores[i].rotation.x = Math.sin(now * 2) * 0.35;
+        }
+
+        // Physical Cabinet Glass Nudge shake decay
+        if (game.nudgeShake > 0) {
+          game.nudgeShake = Math.max(0, game.nudgeShake - dt);
+          const mag = game.nudgeShake * 0.16;
+          cabinetGroup.position.set(
+            Math.sin(now * 68) * mag,
+            Math.abs(Math.cos(now * 52)) * mag * 0.45,
+            Math.cos(now * 61) * mag
+          );
+        } else if (cabinetGroup.position.x !== 0 || cabinetGroup.position.y !== 0) {
+          cabinetGroup.position.set(0, 0, 0);
+        }
+
+        stepClawAndPhysics(dt, now);
+        updateCamera(dt);
+        stepConfetti(dt);
+        renderer.render(scene, camera);
+      }
+
+      window.onload = () => {
+        handleResize();
+        applyCabinetTheme(game.theme);
+        restockPile();
+        updateHUD();
+        updateTimerUI();
+        lastTime = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
